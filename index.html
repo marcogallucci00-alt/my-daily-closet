@@ -850,6 +850,8 @@ svg{ display:block; }
         </div>
         <div class="tag-chip-row" id="tagChipRow"></div>
 
+        <button class="btn-outline hidden" id="restoreOriginalPhotoBtn" style="width:100%; margin-bottom:14px;" onclick="restoreOriginalPhoto()">↺ Ripristina foto originale (sfondo non rimosso)</button>
+
         <div class="detail-actions">
             <button class="btn-ghost-outline" id="itemDetailFavBtn" onclick="toggleItemDetailFav()">☆ Preferito</button>
             <button class="btn-ghost-outline" id="itemDetailLaundryBtn" onclick="toggleItemDetailLaundry()">🧺 In lavanderia</button>
@@ -967,6 +969,11 @@ svg{ display:block; }
         <div class="category-select">
             <label class="field-label">Categoria</label>
             <div class="category-chips" id="categoryChips"></div>
+        </div>
+
+        <div class="settings-row" style="padding:10px 0;">
+            <div class="settings-row-text"><strong>Rimuovi sfondo</strong><span>Solo per foto su sfondo uniforme (es. capo su un lenzuolo). Se non sei sicuro, lascia spento: la tua foto resta invariata.</span></div>
+            <button class="toggle-pill" id="autoRemoveBgToggle" onclick="toggleAutoRemoveBg()" aria-label="Rimuovi sfondo automaticamente"><span class="dot"></span></button>
         </div>
 
         <div class="processing-indicator" id="processingIndicator">
@@ -1189,7 +1196,8 @@ let state = {
     tripDestinationCandidates: [],
     tripWeatherCache: {},
     currentWishlistImage: null,
-    convertingWishlistId: null
+    convertingWishlistId: null,
+    autoRemoveBg: false
 };
 
 let cameraStream = null;
@@ -1314,6 +1322,7 @@ async function init(){
         document.getElementById('weatherToggle').classList.toggle('on', state.weatherEnabled);
         state.themeMode = await dbGetMeta('themeMode', 'auto');
         applyTheme(state.themeMode);
+        state.autoRemoveBg = await dbGetMeta('autoRemoveBg', false);
     } catch(err){
         console.error('Impossibile leggere le preferenze salvate', err);
         document.getElementById('onboardingScreen').classList.add('hidden');
@@ -1714,6 +1723,7 @@ function openItemDetail(itemId){
     state.detailTags = [...(item.tags||[])];
     document.getElementById('itemDetailImg').src = item.segmentedImage || item.image;
     document.getElementById('itemDetailName').value = item.name;
+    document.getElementById('restoreOriginalPhotoBtn').classList.toggle('hidden', !item.image || item.segmentedImage === item.image);
     const favBtn = document.getElementById('itemDetailFavBtn');
     favBtn.textContent = item.favorite ? '★ Preferito' : '☆ Preferito';
     favBtn.classList.toggle('active-toggle', !!item.favorite);
@@ -1736,6 +1746,14 @@ function toggleItemDetailFav(){
     item.favorite = !item.favorite;
     document.getElementById('itemDetailFavBtn').textContent = item.favorite ? '★ Preferito' : '☆ Preferito';
     document.getElementById('itemDetailFavBtn').classList.toggle('active-toggle', !!item.favorite);
+}
+function restoreOriginalPhoto(){
+    const item = state.wardrobe.find(i => i.id === state.activeItemDetailId);
+    if (!item || !item.image) return;
+    item.segmentedImage = item.image;
+    document.getElementById('itemDetailImg').src = item.image;
+    document.getElementById('restoreOriginalPhotoBtn').classList.add('hidden');
+    showToast('Foto originale ripristinata: ricordati di salvare');
 }
 function toggleItemDetailLaundry(){
     const item = state.wardrobe.find(i => i.id === state.activeItemDetailId);
@@ -2745,7 +2763,14 @@ function resetImportForm(){
     document.getElementById('importNameInput').value = '';
     document.getElementById('saveItemBtn').disabled = true;
     document.getElementById('processingIndicator').classList.remove('active');
+    document.getElementById('autoRemoveBgToggle').classList.toggle('on', state.autoRemoveBg);
     document.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+}
+async function toggleAutoRemoveBg(){
+    state.autoRemoveBg = !state.autoRemoveBg;
+    await dbSetMeta('autoRemoveBg', state.autoRemoveBg);
+    document.getElementById('autoRemoveBgToggle').classList.toggle('on', state.autoRemoveBg);
+    showToast(state.autoRemoveBg ? 'Rimozione sfondo attiva per i prossimi capi' : 'Le tue foto resteranno invariate');
 }
 function selectImportCategory(categoryId, element){
     state.selectedImportCategory = categoryId;
@@ -2904,21 +2929,23 @@ function capturePhoto(){
 // ==================== SAVE CLOTHING ITEM ====================
 async function saveClothingItem(){
     if (!state.currentImage || !state.selectedImportCategory){ showToast('Seleziona immagine e categoria'); return; }
-    document.getElementById('processingIndicator').classList.add('active');
+    if (state.autoRemoveBg) document.getElementById('processingIndicator').classList.add('active');
     document.getElementById('saveItemBtn').disabled = true;
 
     let segmentedData = state.currentImage;
-    try {
-        const img = new Image();
-        img.src = state.currentImage;
-        await new Promise(resolve => { img.onload = resolve; img.onerror = resolve; });
-        if (img.width){
-            const result = removeFlatBackground(img);
-            if (result) segmentedData = result;
+    if (state.autoRemoveBg){
+        try {
+            const img = new Image();
+            img.src = state.currentImage;
+            await new Promise(resolve => { img.onload = resolve; img.onerror = resolve; });
+            if (img.width){
+                const result = removeFlatBackground(img);
+                if (result) segmentedData = result;
+            }
+        } catch(error){
+            console.warn('Rimozione sfondo non riuscita, salvo la foto originale', error);
+            segmentedData = state.currentImage;
         }
-    } catch(error){
-        console.warn('Rimozione sfondo non riuscita, salvo la foto originale', error);
-        segmentedData = state.currentImage;
     }
 
     const customName = document.getElementById('importNameInput').value.trim();
