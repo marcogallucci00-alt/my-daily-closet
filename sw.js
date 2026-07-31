@@ -1,4 +1,4 @@
-const CACHE_NAME = 'my-daily-closet-shell-v2';
+const CACHE_NAME = 'my-daily-closet-shell-v3';
 const SHELL_URLS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
@@ -20,10 +20,19 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
     if (e.request.method !== 'GET') return;
 
+    // Navigazione: rete prima (per vedere subito gli aggiornamenti quando online),
+    // cache come fallback solo se offline. Il cache-first usato in precedenza
+    // mostrava sempre la shell salvata, anche a distanza di settimane da un deploy.
     const isNavigation = e.request.mode === 'navigate' || e.request.destination === 'document';
     if (isNavigation){
         e.respondWith(
-            caches.match('./index.html').then((cached) => cached || fetch(e.request))
+            fetch(e.request)
+                .then((res) => {
+                    const copy = res.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+                    return res;
+                })
+                .catch(() => caches.match('./index.html'))
         );
         return;
     }

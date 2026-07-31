@@ -553,6 +553,62 @@ svg{ display:block; }
 .stats-item-row .name{ flex:1; font-size:12.5px; font-weight:600; color:var(--ink); }
 .stats-item-row .count{ font-size:11px; font-weight:700; color:var(--accent); }
 
+/* ===== VALIGIE ===== */
+.trip-card{
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg);
+    padding:14px; margin-bottom:12px; cursor:pointer; transition:transform .12s var(--spring), border-color .12s;
+}
+.trip-card:hover{ border-color:var(--border-strong); }
+.trip-card:active{ transform:scale(0.98); }
+.trip-card .name{ font-size:15px; font-weight:700; color:var(--ink); margin-bottom:3px; }
+.trip-card .dest{ font-size:12.5px; color:var(--text-2); margin-bottom:10px; }
+.trip-card .progress-track{ height:6px; border-radius:3px; background:var(--surface-2); overflow:hidden; margin-bottom:6px; }
+.trip-card .progress-fill{ height:100%; background:var(--accent); border-radius:3px; transition:width .3s var(--ease); }
+.trip-card .progress-label{ font-size:11px; color:var(--text-3); font-weight:600; }
+.trip-detail-header{ margin-bottom:18px; }
+.trip-detail-header .dest{ font-size:13.5px; color:var(--text-2); margin-bottom:2px; }
+.trip-detail-header .dates{ font-size:12px; color:var(--text-3); }
+.destination-candidates{ display:flex; flex-direction:column; gap:4px; margin-top:6px; }
+.destination-candidate{ padding:9px 12px; background:var(--surface-2); border-radius:var(--radius-sm); font-size:12.5px; cursor:pointer; color:var(--text-2); }
+.destination-candidate:hover{ background:var(--surface-3); }
+.pack-item-row{ display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--border); }
+.pack-item-row:last-child{ border-bottom:none; }
+.pack-item-row img{ width:40px; height:40px; border-radius:var(--radius-sm); object-fit:cover; background:var(--surface-2); flex:0 0 auto; }
+.pack-item-row .name{ flex:1; font-size:12.5px; font-weight:600; color:var(--ink); }
+.pack-checkbox{ width:24px; height:24px; border-radius:7px; border:1.5px solid var(--border-strong); flex:0 0 auto; cursor:pointer; display:flex; align-items:center; justify-content:center; color:#fff; font-size:14px; transition:background .12s, border-color .12s; }
+.pack-checkbox.checked{ background:var(--accent); border-color:var(--accent); }
+.pack-item-remove{ flex:0 0 auto; width:26px; height:26px; border-radius:var(--radius-sm); border:none; background:var(--surface-2); color:var(--text-3); display:flex; align-items:center; justify-content:center; cursor:pointer; }
+.pack-item-remove:hover{ background:var(--danger-soft); color:var(--danger); }
+.extra-checklist-row{ display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--border); }
+.extra-checklist-row:last-child{ border-bottom:none; }
+.extra-checklist-row .text{ flex:1; font-size:12.5px; color:var(--ink); }
+.extra-checklist-row .text.checked{ text-decoration:line-through; color:var(--text-3); }
+.departure-banner{
+    display:flex; align-items:center; gap:10px; padding:12px 14px; margin:0 18px 12px;
+    background:var(--accent-soft); border:1px solid var(--accent); border-radius:var(--radius-md);
+    cursor:pointer; transition:transform .12s var(--spring);
+}
+.departure-banner:active{ transform:scale(0.98); }
+.departure-banner .icon{ font-size:20px; flex:0 0 auto; }
+.departure-banner .text{ flex:1; font-size:12.5px; color:var(--ink); font-weight:600; line-height:1.4; }
+.departure-banner .text small{ display:block; font-weight:500; color:var(--text-2); margin-top:2px; }
+.trip-badge{
+    position:absolute; top:4px; right:4px; font-size:13px; filter:drop-shadow(0 1px 2px rgba(0,0,0,.5));
+}
+
+/* ===== WISHLIST ===== */
+.wishlist-card{
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg);
+    padding:12px; margin-bottom:10px; display:flex; gap:12px; align-items:center;
+}
+.wishlist-card img{ width:56px; height:56px; border-radius:var(--radius-sm); object-fit:cover; background:var(--surface-2); flex:0 0 auto; }
+.wishlist-card .info{ flex:1; min-width:0; }
+.wishlist-card .name{ font-size:13.5px; font-weight:700; color:var(--ink); }
+.wishlist-card .note{ font-size:11.5px; color:var(--text-2); margin-top:2px; }
+.wishlist-card .price{ font-size:12px; font-weight:700; color:var(--accent); margin-top:3px; }
+.wishlist-card .actions{ display:flex; flex-direction:column; gap:6px; flex:0 0 auto; }
+.wishlist-card .actions button{ font-size:11px; padding:7px 10px; }
+
 /* ===== TAB BAR (navigazione mobile) ===== */
 .tab-bar{
     display:flex; position:fixed; left:0; right:0; bottom:0; z-index:150;
@@ -636,6 +692,12 @@ svg{ display:block; }
         </div>
         <div class="header-actions">
             <span class="header-sub" id="wardrobeCount">0 capi</span>
+            <button class="icon-btn" onclick="openWishlist()" aria-label="Wishlist">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 20.5s-7.5-4.6-9.8-9C.7 8.2 2 4.8 5.2 4.1c2-.4 3.9.5 5 2.1 1-1.6 3-2.5 4.9-2.1 3.2.7 4.6 4.1 3.1 7.4-2.3 4.4-6.2 9-6.2 9Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="icon-btn" onclick="openTrips()" aria-label="Valigie">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3.5" y="7.5" width="17" height="12.5" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M9 7.5V5.8a1.8 1.8 0 0 1 1.8-1.8h2.4A1.8 1.8 0 0 1 15 5.8v1.7" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M3.5 12.5h17" stroke="currentColor" stroke-width="1.7"/></svg>
+            </button>
             <button class="icon-btn" onclick="openSettings()" aria-label="Impostazioni">
                 <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 7h10M18 7h2M4 12h2M10 12h10M4 17h10M18 17h2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="15" cy="7" r="2.2" stroke="currentColor" stroke-width="1.7"/><circle cx="6" cy="12" r="2.2" stroke="currentColor" stroke-width="1.7"/><circle cx="15" cy="17" r="2.2" stroke="currentColor" stroke-width="1.7"/></svg>
             </button>
@@ -659,6 +721,7 @@ svg{ display:block; }
 
             <!-- OUTFIT DEL GIORNO (lista capi selezionati) -->
             <div class="avatar-section">
+                <div class="departure-banner hidden" id="departureBanner"></div>
                 <p class="avatar-date" id="avatarDateLabel">Oggi</p>
                 <div class="weather-widget hidden" id="weatherWidget" onclick="refreshWeatherWidget()"></div>
                 <button class="btn-surprise" onclick="generateOutfit()">
@@ -935,6 +998,104 @@ svg{ display:block; }
     </div>
 </div>
 
+<!-- VALIGIE -->
+<div class="import-screen" id="tripsScreen">
+    <div class="import-header">
+        <button class="back-btn" onclick="closeTrips()" aria-label="Indietro">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M15 5 8 12l7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 id="tripsScreenTitle">Valigie</h2>
+        <button class="icon-btn" id="tripsHeaderActionBtn" onclick="openNewTripForm()" aria-label="Nuovo viaggio">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+    </div>
+    <div class="import-content" id="tripsListView">
+        <div id="tripsListContainer"></div>
+    </div>
+    <div class="import-content hidden" id="tripDetailView">
+        <div id="tripDetailContent"></div>
+    </div>
+</div>
+
+<!-- NUOVA VALIGIA -->
+<div class="sheet-modal" id="newTripModal">
+    <div class="sheet">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-header">
+            <h3>Nuovo viaggio</h3>
+            <button class="cal-arrow" onclick="closeNewTripForm()">✕</button>
+        </div>
+        <label class="field-label">Nome viaggio</label>
+        <input class="text-input" id="tripNameInput" placeholder="Es. Weekend a Roma" maxlength="40">
+        <label class="field-label">Destinazione</label>
+        <div class="tag-input-row">
+            <input class="text-input" id="tripDestinationInput" placeholder="Cerca una città..." style="margin-bottom:0;" oninput="searchTripDestination(this.value)">
+        </div>
+        <div id="tripDestinationCandidates"></div>
+        <div style="display:flex; gap:10px; margin-top:12px;">
+            <div style="flex:1;">
+                <label class="field-label">Partenza</label>
+                <input class="text-input" type="date" id="tripStartInput">
+            </div>
+            <div style="flex:1;">
+                <label class="field-label">Rientro</label>
+                <input class="text-input" type="date" id="tripEndInput">
+            </div>
+        </div>
+        <button class="btn-primary-full" onclick="createTrip()">Crea valigia</button>
+    </div>
+</div>
+
+<!-- WISHLIST -->
+<div class="import-screen" id="wishlistScreen">
+    <div class="import-header">
+        <button class="back-btn" onclick="closeWishlist()" aria-label="Indietro">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M15 5 8 12l7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2>Wishlist</h2>
+        <button class="icon-btn" onclick="openNewWishlistForm()" aria-label="Nuovo desiderio">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+    </div>
+    <div class="import-content" id="wishlistListContainer"></div>
+</div>
+
+<!-- NUOVO DESIDERIO -->
+<div class="sheet-modal" id="newWishlistModal">
+    <div class="sheet">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-header">
+            <h3>Nuovo desiderio</h3>
+            <button class="cal-arrow" onclick="closeNewWishlistForm()">✕</button>
+        </div>
+        <div class="item-detail-preview" style="cursor:pointer;" onclick="document.getElementById('wishlistFileInput').click()">
+            <img id="wishlistPreviewImg" alt="" style="display:none;">
+            <span id="wishlistPreviewPlaceholder" style="color:var(--text-3); font-size:12.5px; text-align:center; padding:0 20px;">Tocca per aggiungere una foto (facoltativa)</span>
+        </div>
+        <input type="file" id="wishlistFileInput" class="hidden-input" accept="image/*" onchange="handleWishlistFileSelect(event)">
+        <label class="field-label">Nome</label>
+        <input class="text-input" id="wishlistNameInput" placeholder="Es. Giacca di jeans" maxlength="40">
+        <label class="field-label">Nota (facoltativa)</label>
+        <input class="text-input" id="wishlistNoteInput" placeholder="Es. Vista da Zara, taglia M">
+        <label class="field-label">Prezzo (facoltativo)</label>
+        <input class="text-input" id="wishlistPriceInput" type="number" min="0" step="0.01" placeholder="€">
+        <button class="btn-primary-full" onclick="createWishlistItem()">Aggiungi al desiderio</button>
+    </div>
+</div>
+
+<!-- CONVERTI DESIDERIO IN CAPO -->
+<div class="sheet-modal" id="convertWishlistModal">
+    <div class="sheet">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-header">
+            <h3>In che categoria va?</h3>
+            <button class="cal-arrow" onclick="closeConvertWishlistModal()">✕</button>
+        </div>
+        <div class="category-chips" id="convertCategoryChips"></div>
+        <button class="btn-primary-full" onclick="confirmConvertWishlist()">Aggiungi all'armadio</button>
+    </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1021,7 +1182,14 @@ let state = {
     detailTags: [],
     weatherEnabled: false,
     weatherCoords: null,
-    weatherCache: {}
+    weatherCache: {},
+    trips: [],
+    wishlist: [],
+    activeTripId: null,
+    tripDestinationCandidates: [],
+    tripWeatherCache: {},
+    currentWishlistImage: null,
+    convertingWishlistId: null
 };
 
 let cameraStream = null;
@@ -1029,7 +1197,7 @@ let currentFacingMode = 'environment';
 
 // ==================== INDEXEDDB LAYER ====================
 const DB_NAME = 'myDailyClosetDB';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 let dbPromise = null;
 
 function dbOpen(){
@@ -1047,6 +1215,8 @@ function dbOpen(){
                 if (!db.objectStoreNames.contains('wardrobe')) db.createObjectStore('wardrobe', { keyPath:'id' });
                 if (!db.objectStoreNames.contains('outfits')) db.createObjectStore('outfits', { keyPath:'date' });
                 if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath:'key' });
+                if (!db.objectStoreNames.contains('trips')) db.createObjectStore('trips', { keyPath:'id' });
+                if (!db.objectStoreNames.contains('wishlist')) db.createObjectStore('wishlist', { keyPath:'id' });
                 if (e.oldVersion < 2 && tx){
                     const store = tx.objectStore('wardrobe');
                     store.openCursor().onsuccess = (ev) => {
@@ -1151,6 +1321,7 @@ async function init(){
     }
 
     loadOutfitForDate(state.selectedDate);
+    refreshDepartureBanner();
     document.addEventListener('keydown', handleGlobalKeydown);
     setupDragAndDrop();
     setupInstallPrompt();
@@ -1203,6 +1374,19 @@ function handleGlobalKeydown(e){
     }
 }
 
+function applyTripDefaults(trip){
+    if (!Array.isArray(trip.packedItemIds)) trip.packedItemIds = [];
+    if (!Array.isArray(trip.checkedItemIds)) trip.checkedItemIds = [];
+    if (!Array.isArray(trip.extraChecklist)) trip.extraChecklist = [];
+    if (trip.destinationCoords === undefined) trip.destinationCoords = null;
+    return trip;
+}
+function applyWishlistDefaults(item){
+    if (item.note === undefined) item.note = '';
+    if (item.price === undefined) item.price = null;
+    if (item.category === undefined) item.category = null;
+    return item;
+}
 async function loadData(){
     try {
         state.wardrobe = (await dbGetAll('wardrobe')).map(applyItemDefaults);
@@ -1213,6 +1397,8 @@ async function loadData(){
             state.outfits[row.date] = row.items;
             if (Array.isArray(row.order)) state.outfitOrders[row.date] = row.order;
         });
+        state.trips = (await dbGetAll('trips')).map(applyTripDefaults);
+        state.wishlist = (await dbGetAll('wishlist')).map(applyWishlistDefaults);
     } catch(e){
         console.error('Errore caricamento dati', e);
         showToast('Errore nel caricamento dei dati salvati');
@@ -1452,8 +1638,13 @@ function refreshWardrobeView(){
     if (hasActiveFilters()){ renderSearchResults(); return; }
     document.getElementById('itemsContainer').classList.add('hidden');
 }
+function isItemInUpcomingTrip(itemId){
+    const todayKey = formatDateKey(new Date());
+    return state.trips.some(t => t.endDate >= todayKey && t.packedItemIds.includes(itemId));
+}
 function buildItemThumbHTML(item){
     const isSelected = state.selectedItems[item.category] === item.id;
+    const labelPrefix = isItemInUpcomingTrip(item.id) ? '🧳 ' : '';
     return `
         <div class="item-thumb ${isSelected?'selected':''}" onclick="selectItem('${item.category}','${item.id}')">
             <img src="${item.segmentedImage || item.image}" alt="${item.name}">
@@ -1461,7 +1652,7 @@ function buildItemThumbHTML(item){
             <button class="item-info-btn" onclick="event.stopPropagation(); openItemDetail('${item.id}')" aria-label="Dettagli capo">
                 <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg>
             </button>
-            ${item.inLaundry ? '<span class="laundry-badge">🧺 In lavanderia</span>' : `<span class="item-name-tag">${item.name}</span>`}
+            ${item.inLaundry ? '<span class="laundry-badge">🧺 In lavanderia</span>' : `<span class="item-name-tag">${labelPrefix}${item.name}</span>`}
         </div>`;
 }
 function selectCategory(categoryId){
@@ -1553,6 +1744,7 @@ function toggleItemDetailLaundry(){
     const laundryBtn = document.getElementById('itemDetailLaundryBtn');
     laundryBtn.textContent = item.inLaundry ? '🧺 In lavanderia' : '🧺 In lavanderia?';
     laundryBtn.classList.toggle('active-toggle', !!item.inLaundry);
+    refreshDepartureBanner();
 }
 function renderColorSwatchRow(selectedColor){
     const row = document.getElementById('colorSwatchRow');
@@ -1881,6 +2073,68 @@ async function refreshWeatherWidget(){
     }
 }
 
+// ==================== METEO DESTINAZIONE VIAGGIO ====================
+// Il meteo "di casa" sopra usa la posizione attuale, inutile per sapere cosa
+// mettere in valigia per un'altra città: qui si usano le coordinate ottenute
+// dalla ricerca destinazione (geocoding) invece della geolocalizzazione.
+async function getTripWeatherRange(trip){
+    if (!trip.destinationCoords) return { unavailable:'no-coords' };
+    if (state.tripWeatherCache[trip.id] !== undefined) return state.tripWeatherCache[trip.id];
+    const { lat, lon } = trip.destinationCoords;
+    try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=auto&past_days=7&forecast_days=16`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Meteo non disponibile');
+        const data = await res.json();
+        const times = data.daily.time || [];
+        const startIdx = times.indexOf(trip.startDate);
+        const endIdx = times.indexOf(trip.endDate);
+        if (startIdx === -1 && endIdx === -1){
+            const result = { unavailable:'out-of-range' };
+            state.tripWeatherCache[trip.id] = result;
+            return result;
+        }
+        const from = Math.max(0, startIdx === -1 ? 0 : startIdx);
+        const to = Math.min(times.length-1, endIdx === -1 ? times.length-1 : endIdx);
+        let tempMin = Infinity, tempMax = -Infinity, anyRain = false, sampleCode = null;
+        for (let i=from; i<=to; i++){
+            tempMin = Math.min(tempMin, data.daily.temperature_2m_min[i]);
+            tempMax = Math.max(tempMax, data.daily.temperature_2m_max[i]);
+            const code = data.daily.weathercode[i];
+            if (sampleCode === null) sampleCode = code;
+            if ((code>=51&&code<=67)||(code>=80&&code<=82)||(code>=95)){ anyRain = true; sampleCode = code; }
+        }
+        const result = { tempMin, tempMax, anyRain, code: sampleCode };
+        state.tripWeatherCache[trip.id] = result;
+        return result;
+    } catch(err){
+        console.warn('Meteo destinazione non disponibile', err);
+        return { unavailable:'error' };
+    }
+}
+async function refreshTripWeatherWidget(trip){
+    const widget = document.getElementById('tripWeatherWidget');
+    if (!widget) return;
+    if (!trip.destinationCoords){
+        widget.classList.add('hidden');
+        return;
+    }
+    widget.classList.remove('hidden');
+    widget.innerHTML = `<span class="w-icon">⏳</span> Meteo destinazione in caricamento...`;
+    const weather = await getTripWeatherRange(trip);
+    if (weather.unavailable === 'out-of-range'){
+        widget.innerHTML = `<span class="w-icon">📅</span> Previsioni non ancora disponibili, troppo lontane nel tempo`;
+        return;
+    }
+    if (weather.unavailable){
+        widget.innerHTML = `<span class="w-icon">📡</span> Meteo destinazione non disponibile`;
+        return;
+    }
+    const info = weatherCodeInfo(weather.code);
+    const suggestion = weather.tempMax < 15 ? ' · porta una giacca' : (weather.anyRain ? ' · metti in valigia un ombrello' : '');
+    widget.innerHTML = `<span class="w-icon">${info.icon}</span> <span class="w-temp">${Math.round(weather.tempMin)}°/${Math.round(weather.tempMax)}°</span> durante il viaggio${suggestion}`;
+}
+
 // ==================== STATISTICHE D'USO ====================
 function computeWearCounts(){
     const counts = {};
@@ -1930,6 +2184,533 @@ function openStats(){
     document.getElementById('statsModal').classList.add('active');
 }
 function closeStats(){ document.getElementById('statsModal').classList.remove('active'); }
+
+// ==================== VALIGIE ====================
+function genId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function formatDateIt(dateStr){
+    const d = new Date(dateStr + 'T00:00:00');
+    return `${d.getDate()} ${MONTHS_IT[d.getMonth()].slice(0,3)}`;
+}
+function tripProgress(trip){
+    const total = trip.packedItemIds.length + trip.extraChecklist.length;
+    if (total === 0) return 0;
+    const done = trip.checkedItemIds.length + trip.extraChecklist.filter(x=>x.checked).length;
+    return Math.round((done/total)*100);
+}
+function openTrips(){
+    state.activeTripId = null;
+    document.getElementById('tripsScreen').classList.add('active');
+    document.getElementById('tripsListView').classList.remove('hidden');
+    document.getElementById('tripDetailView').classList.add('hidden');
+    document.getElementById('tripsScreenTitle').textContent = 'Valigie';
+    document.getElementById('tripsHeaderActionBtn').style.visibility = 'visible';
+    renderTripsList();
+}
+function closeTrips(){
+    document.getElementById('tripsScreen').classList.remove('active');
+}
+function renderTripsList(){
+    const container = document.getElementById('tripsListContainer');
+    if (state.trips.length === 0){
+        container.innerHTML = `<div class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3.5" y="7.5" width="17" height="12.5" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M9 7.5V5.8a1.8 1.8 0 0 1 1.8-1.8h2.4A1.8 1.8 0 0 1 15 5.8v1.7" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+            <p>Nessun viaggio pianificato.<br>Crea una valigia per iniziare.</p>
+        </div>`;
+        return;
+    }
+    const sorted = [...state.trips].sort((a,b)=> a.startDate.localeCompare(b.startDate));
+    container.innerHTML = sorted.map(trip => `
+        <div class="trip-card" onclick="openTripDetail('${trip.id}')">
+            <div class="name">${trip.name}</div>
+            <div class="dest">📍 ${trip.destination || 'Destinazione non specificata'} · ${formatDateIt(trip.startDate)} - ${formatDateIt(trip.endDate)}</div>
+            <div class="progress-track"><div class="progress-fill" style="width:${tripProgress(trip)}%"></div></div>
+            <div class="progress-label">${tripProgress(trip)}% pronto</div>
+        </div>`).join('');
+}
+function openNewTripForm(){
+    document.getElementById('tripNameInput').value = '';
+    document.getElementById('tripDestinationInput').value = '';
+    document.getElementById('tripDestinationCandidates').innerHTML = '';
+    document.getElementById('tripStartInput').value = '';
+    document.getElementById('tripEndInput').value = '';
+    state.tripDestinationCandidates = [];
+    state.pendingTripDestinationCoords = null;
+    document.getElementById('newTripModal').classList.add('active');
+}
+function closeNewTripForm(){ document.getElementById('newTripModal').classList.remove('active'); }
+let tripGeocodeTimer = null;
+function searchTripDestination(query){
+    state.pendingTripDestinationCoords = null;
+    clearTimeout(tripGeocodeTimer);
+    if (query.trim().length < 3){ document.getElementById('tripDestinationCandidates').innerHTML = ''; return; }
+    tripGeocodeTimer = setTimeout(async () => {
+        try {
+            const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query.trim())}&count=5&language=it&format=json`);
+            const data = await res.json();
+            state.tripDestinationCandidates = data.results || [];
+            renderTripDestinationCandidates();
+        } catch(err){
+            console.warn('Geocoding non disponibile', err);
+        }
+    }, 400);
+}
+function renderTripDestinationCandidates(){
+    const el = document.getElementById('tripDestinationCandidates');
+    el.innerHTML = state.tripDestinationCandidates.map((c,i) => `
+        <div class="destination-candidate" onclick="selectTripDestinationCandidate(${i})">📍 ${c.name}${c.admin1?', '+c.admin1:''}, ${c.country}</div>`).join('');
+}
+function selectTripDestinationCandidate(i){
+    const c = state.tripDestinationCandidates[i];
+    if (!c) return;
+    document.getElementById('tripDestinationInput').value = `${c.name}, ${c.country}`;
+    state.pendingTripDestinationCoords = { lat: c.latitude, lon: c.longitude };
+    document.getElementById('tripDestinationCandidates').innerHTML = '';
+}
+async function createTrip(){
+    const name = document.getElementById('tripNameInput').value.trim();
+    const destination = document.getElementById('tripDestinationInput').value.trim();
+    const startDate = document.getElementById('tripStartInput').value;
+    const endDate = document.getElementById('tripEndInput').value;
+    if (!name || !startDate || !endDate){ showToast('Compila almeno nome e date del viaggio'); return; }
+    if (startDate > endDate){ showToast('La data di rientro deve essere dopo la partenza'); return; }
+    const trip = {
+        id: genId(),
+        name,
+        destination,
+        destinationCoords: state.pendingTripDestinationCoords || null,
+        startDate,
+        endDate,
+        packedItemIds: [],
+        checkedItemIds: [],
+        extraChecklist: [],
+        createdAt: new Date().toISOString()
+    };
+    state.trips.push(trip);
+    await dbPut('trips', trip);
+    closeNewTripForm();
+    renderTripsList();
+    openTripDetail(trip.id);
+    refreshDepartureBanner();
+}
+async function deleteTrip(tripId){
+    if (!confirm('Eliminare questo viaggio e la sua lista valigia?')) return;
+    state.trips = state.trips.filter(t => t.id !== tripId);
+    await dbDelete('trips', tripId);
+    backToTripsList();
+    refreshDepartureBanner();
+}
+function openTripDetail(tripId){
+    state.activeTripId = tripId;
+    document.getElementById('tripsListView').classList.add('hidden');
+    document.getElementById('tripDetailView').classList.remove('hidden');
+    document.getElementById('tripsScreenTitle').textContent = 'Dettaglio viaggio';
+    document.getElementById('tripsHeaderActionBtn').style.visibility = 'hidden';
+    renderTripDetail();
+}
+function backToTripsList(){
+    state.activeTripId = null;
+    document.getElementById('tripsListView').classList.remove('hidden');
+    document.getElementById('tripDetailView').classList.add('hidden');
+    document.getElementById('tripsScreenTitle').textContent = 'Valigie';
+    document.getElementById('tripsHeaderActionBtn').style.visibility = 'visible';
+    renderTripsList();
+}
+function refreshDepartureBanner(){
+    const banner = document.getElementById('departureBanner');
+    if (!banner) return;
+    const todayKey = formatDateKey(new Date());
+    const upcoming = state.trips
+        .filter(t => t.startDate >= todayKey)
+        .sort((a,b) => a.startDate.localeCompare(b.startDate))[0];
+    if (!upcoming){ banner.classList.add('hidden'); return; }
+    const daysUntil = Math.round((new Date(upcoming.startDate+'T00:00:00') - new Date(todayKey+'T00:00:00')) / 86400000);
+    if (daysUntil > 3){ banner.classList.add('hidden'); return; }
+    const progress = tripProgress(upcoming);
+    const laundryConflicts = upcoming.packedItemIds
+        .map(id => state.wardrobe.find(i=>i.id===id))
+        .filter(item => item && item.inLaundry).length;
+    const dayLabel = daysUntil <= 0 ? 'Parti oggi' : (daysUntil === 1 ? 'Parti domani' : `Parti tra ${daysUntil} giorni`);
+    const warnLine = laundryConflicts > 0
+        ? `⚠️ ${laundryConflicts} capo/i scelto/i per il viaggio è/sono ancora in lavanderia`
+        : `Valigia pronta al ${progress}%`;
+    banner.innerHTML = `<span class="icon">🧳</span><div class="text">${dayLabel} per ${upcoming.destination || upcoming.name}<small>${warnLine}</small></div>`;
+    banner.onclick = () => { openTrips(); openTripDetail(upcoming.id); };
+    banner.classList.remove('hidden');
+}
+function getActiveTrip(){ return state.trips.find(t => t.id === state.activeTripId); }
+async function persistActiveTrip(){
+    const trip = getActiveTrip();
+    if (trip) await dbPut('trips', trip);
+}
+function renderTripDetail(){
+    const trip = getActiveTrip();
+    if (!trip){ backToTripsList(); return; }
+    const packedItems = trip.packedItemIds.map(id => state.wardrobe.find(i=>i.id===id)).filter(Boolean);
+    const availableItems = state.wardrobe.filter(i => !trip.packedItemIds.includes(i.id));
+
+    let html = `
+        <div class="trip-detail-header">
+            <p class="dest">📍 ${trip.destination || 'Destinazione non specificata'}</p>
+            <p class="dates">${formatDateIt(trip.startDate)} → ${formatDateIt(trip.endDate)}</p>
+        </div>
+        <div id="tripWeatherWidget" class="weather-widget hidden"></div>
+        <button class="btn-surprise" onclick="suggestCapsuleForTrip('${trip.id}')">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            Riempi valigia smart
+        </button>
+        <div class="detail-actions" style="margin-top:0;">
+            <button class="btn-ghost-outline" onclick="shareTripImage('${trip.id}')">🖼️ Esporta lista</button>
+            <button class="btn-danger-outline" onclick="deleteTrip('${trip.id}')">🗑 Elimina viaggio</button>
+        </div>
+
+        <p class="field-label" style="margin-top:18px;">Capi da portare (${packedItems.length})</p>
+        <div id="tripPackedList">${packedItems.length === 0 ? '<p style="font-size:12.5px;color:var(--text-3);margin-bottom:10px;">Nessun capo aggiunto ancora.</p>' : packedItems.map(item => `
+            <div class="pack-item-row">
+                <div class="pack-checkbox ${trip.checkedItemIds.includes(item.id)?'checked':''}" onclick="toggleTripItemChecked('${item.id}')">${trip.checkedItemIds.includes(item.id)?'✓':''}</div>
+                <img src="${item.segmentedImage||item.image}" alt="${item.name}">
+                <span class="name">${item.name}${item.inLaundry?' · 🧺 in lavanderia':''}</span>
+                <button class="pack-item-remove" onclick="removeItemFromTrip('${item.id}')" aria-label="Rimuovi">
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                </button>
+            </div>`).join('')}
+        </div>
+        <button class="btn-outline" style="width:100%; margin:10px 0 18px;" onclick="toggleTripItemPicker()">+ Aggiungi capi dall'armadio</button>
+        <div id="tripItemPicker" class="hidden" style="max-height:260px; overflow-y:auto; background:var(--surface-2); border-radius:var(--radius-md); padding:8px; margin-bottom:18px;">
+            ${availableItems.length === 0 ? '<p style="font-size:12px;color:var(--text-3);padding:8px;">Tutti i capi sono già in valigia.</p>' : availableItems.map(item => `
+                <div class="pack-item-row">
+                    <img src="${item.segmentedImage||item.image}" alt="${item.name}">
+                    <span class="name">${item.name}</span>
+                    <button class="btn-outline" style="flex:0 0 auto; padding:7px 12px;" onclick="addItemToTrip('${item.id}')">+</button>
+                </div>`).join('')}
+        </div>
+
+        <p class="field-label">Altro da portare</p>
+        <div class="tag-input-row">
+            <input class="text-input" id="tripExtraInput" placeholder="Es. Passaporto, caricabatterie..." style="margin-bottom:0;" onkeydown="if(event.key==='Enter'){event.preventDefault(); addExtraChecklistItem();}">
+            <button class="btn-outline" type="button" onclick="addExtraChecklistItem()" style="flex:0 0 auto; padding:12px 16px;">+</button>
+        </div>
+        <div id="tripExtraList" style="margin-top:8px;">${trip.extraChecklist.map(x => `
+            <div class="extra-checklist-row">
+                <div class="pack-checkbox ${x.checked?'checked':''}" onclick="toggleExtraChecklistItem('${x.id}')">${x.checked?'✓':''}</div>
+                <span class="text ${x.checked?'checked':''}">${x.text}</span>
+                <button class="pack-item-remove" onclick="removeExtraChecklistItem('${x.id}')" aria-label="Rimuovi">
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                </button>
+            </div>`).join('')}
+        </div>
+        <button class="sheet-close" style="margin-top:18px;" onclick="backToTripsList()">← Torna alle valigie</button>
+    `;
+    document.getElementById('tripDetailContent').innerHTML = html;
+    refreshTripWeatherWidget(trip);
+}
+function toggleTripItemPicker(){
+    document.getElementById('tripItemPicker').classList.toggle('hidden');
+}
+async function addItemToTrip(itemId){
+    const trip = getActiveTrip();
+    if (!trip || trip.packedItemIds.includes(itemId)) return;
+    trip.packedItemIds.push(itemId);
+    await persistActiveTrip();
+    renderTripDetail();
+    document.getElementById('tripItemPicker').classList.remove('hidden');
+    refreshDepartureBanner();
+}
+async function removeItemFromTrip(itemId){
+    const trip = getActiveTrip();
+    if (!trip) return;
+    trip.packedItemIds = trip.packedItemIds.filter(id => id !== itemId);
+    trip.checkedItemIds = trip.checkedItemIds.filter(id => id !== itemId);
+    await persistActiveTrip();
+    renderTripDetail();
+    refreshDepartureBanner();
+}
+async function toggleTripItemChecked(itemId){
+    const trip = getActiveTrip();
+    if (!trip) return;
+    const idx = trip.checkedItemIds.indexOf(itemId);
+    if (idx === -1) trip.checkedItemIds.push(itemId); else trip.checkedItemIds.splice(idx,1);
+    await persistActiveTrip();
+    renderTripDetail();
+    refreshDepartureBanner();
+}
+async function addExtraChecklistItem(){
+    const input = document.getElementById('tripExtraInput');
+    const text = input.value.trim();
+    if (!text) return;
+    const trip = getActiveTrip();
+    if (!trip) return;
+    trip.extraChecklist.push({ id: genId(), text, checked:false });
+    await persistActiveTrip();
+    input.value = '';
+    renderTripDetail();
+}
+async function toggleExtraChecklistItem(entryId){
+    const trip = getActiveTrip();
+    if (!trip) return;
+    const entry = trip.extraChecklist.find(x => x.id === entryId);
+    if (entry) entry.checked = !entry.checked;
+    await persistActiveTrip();
+    renderTripDetail();
+}
+async function removeExtraChecklistItem(entryId){
+    const trip = getActiveTrip();
+    if (!trip) return;
+    trip.extraChecklist = trip.extraChecklist.filter(x => x.id !== entryId);
+    await persistActiveTrip();
+    renderTripDetail();
+}
+
+// Capsule wardrobe: invece di un outfit completo per ogni giorno, sceglie un
+// piccolo set di capi combinabili tra loro (meno capi, più combinazioni),
+// riusando gli stessi helper di "Sorprendimi" (slot, stagione, preferiti, lavanderia).
+function pickDistinctWeighted(candidates, n){
+    const pool = [...candidates];
+    const picked = [];
+    while (picked.length < n && pool.length > 0){
+        const item = pickWeighted(pool);
+        if (!item) break;
+        picked.push(item);
+        pool.splice(pool.indexOf(item), 1);
+    }
+    return picked;
+}
+async function suggestCapsuleForTrip(tripId){
+    const trip = state.trips.find(t => t.id === tripId);
+    if (!trip) return;
+    const start = new Date(trip.startDate + 'T00:00:00');
+    const end = new Date(trip.endDate + 'T00:00:00');
+    const days = Math.max(1, Math.round((end - start) / 86400000) + 1);
+    const season = getSeasonForDate(start);
+    let isCold = false, isRainy = false;
+    if (trip.destinationCoords){
+        const w = await getTripWeatherRange(trip);
+        if (!w.unavailable){ isCold = w.tempMax < 15; isRainy = w.anyRain; }
+    }
+    const excludeIds = new Set(trip.packedItemIds);
+    const availableFor = (categories) => candidatesForSlot(categories, season).filter(i => !excludeIds.has(i.id));
+
+    const numTops = Math.min(days, Math.max(2, Math.ceil(days*0.6)), 7);
+    const numBottoms = Math.min(Math.max(1, Math.ceil(days/2)), 4);
+    const numShoes = 2;
+    const numDresses = availableFor(OUTFIT_SLOTS.dress).length > 0 ? Math.min(2, Math.ceil(days/3)) : 0;
+    const numJackets = (isCold || isRainy) ? 1 : 0;
+    const numAccessories = Math.min(2, Math.ceil(days/4));
+
+    const picks = [
+        ...pickDistinctWeighted(availableFor(OUTFIT_SLOTS.top), numTops),
+        ...pickDistinctWeighted(availableFor(OUTFIT_SLOTS.bottom), numBottoms),
+        ...pickDistinctWeighted(availableFor(OUTFIT_SLOTS.shoes), numShoes),
+        ...pickDistinctWeighted(availableFor(OUTFIT_SLOTS.dress), numDresses),
+        ...pickDistinctWeighted(availableFor(OUTFIT_SLOTS.jacket), numJackets),
+        ...pickDistinctWeighted(availableFor(OUTFIT_SLOTS.accessory), numAccessories)
+    ];
+
+    if (picks.length === 0){
+        showToast('Non ho trovato abbastanza capi disponibili (esclusi quelli in lavanderia)');
+        return;
+    }
+    picks.forEach(item => { if (!trip.packedItemIds.includes(item.id)) trip.packedItemIds.push(item.id); });
+    await dbPut('trips', trip);
+    renderTripDetail();
+    refreshDepartureBanner();
+    showToast(`Aggiunti ${picks.length} capi per ${days} giorni di viaggio ✨`);
+}
+
+// Esportazione lista valigia: riusa i colori/helper canvas già definiti per
+// la condivisione dell'outfit (SHARE_COLORS, loadImageAsync, roundRectPath).
+async function buildTripCanvas(trip){
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    const packedItems = trip.packedItemIds.map(id => state.wardrobe.find(i=>i.id===id)).filter(Boolean);
+    const rows = packedItems.length + trip.extraChecklist.length;
+    if (rows === 0) return null;
+
+    const width = 640, padding = 40, headerH = 130, rowH = 56;
+    const height = headerH + rows*rowH + padding;
+    const canvas = document.createElement('canvas');
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = SHARE_COLORS.bg;
+    ctx.fillRect(0,0,width,height);
+    ctx.fillStyle = SHARE_COLORS.ink;
+    ctx.font = '700 28px Inter, sans-serif';
+    ctx.fillText(trip.name, padding, 48);
+    ctx.fillStyle = SHARE_COLORS.textSoft;
+    ctx.font = '600 15px Inter, sans-serif';
+    ctx.fillText(`📍 ${trip.destination||'—'}  ·  ${formatDateIt(trip.startDate)} - ${formatDateIt(trip.endDate)}`, padding, 74);
+    ctx.font = '600 13px Inter, sans-serif';
+    ctx.fillText('My Daily Closet', padding, 98);
+
+    const images = await Promise.all(packedItems.map(i => loadImageAsync(i.segmentedImage||i.image)));
+    const drawCheckRow = (y, label, checked, img) => {
+        ctx.fillStyle = SHARE_COLORS.card;
+        roundRectPath(ctx, padding, y, width-padding*2, rowH-10, 14);
+        ctx.fill();
+        let textX = padding+18;
+        if (img && img.width){
+            const size = rowH-22;
+            const scale = Math.min(size/img.width, size/img.height);
+            const w = img.width*scale, h = img.height*scale;
+            ctx.drawImage(img, padding+12 + (size-w)/2, y+5 + (size-h)/2, w, h);
+            textX = padding+12+size+14;
+        }
+        ctx.fillStyle = SHARE_COLORS.ink;
+        ctx.font = '600 15px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(label, textX, y+(rowH-10)/2+5);
+        ctx.font = '700 18px Inter, sans-serif';
+        ctx.fillStyle = checked ? '#5E9B6B' : SHARE_COLORS.border;
+        ctx.textAlign = 'right';
+        ctx.fillText(checked ? '✓' : '○', width-padding-16, y+(rowH-10)/2+6);
+        ctx.textAlign = 'left';
+    };
+    let y = headerH;
+    packedItems.forEach((item, i) => { drawCheckRow(y, item.name, trip.checkedItemIds.includes(item.id), images[i]); y += rowH; });
+    trip.extraChecklist.forEach(entry => { drawCheckRow(y, entry.text, entry.checked, null); y += rowH; });
+
+    return canvas;
+}
+async function shareTripImage(tripId){
+    const trip = state.trips.find(t => t.id === tripId);
+    if (!trip) return;
+    const canvas = await buildTripCanvas(trip);
+    if (!canvas){ showToast('Aggiungi almeno un capo o una voce alla lista prima di esportare'); return; }
+    const filename = `valigia-${trip.name.replace(/\s+/g,'-').toLowerCase()}.png`;
+    canvas.toBlob(async (blob) => {
+        if (!blob){ showToast('Errore nella generazione dell\'immagine'); return; }
+        const file = new File([blob], filename, { type:'image/png' });
+        if (navigator.canShare && navigator.canShare({ files:[file] })){
+            try {
+                await navigator.share({ files:[file], title: trip.name, text:'La mia lista valigia' });
+                return;
+            } catch(err){
+                if (err && err.name === 'AbortError') return;
+                console.warn('Condivisione non riuscita, scarico il file', err);
+            }
+        }
+        downloadCanvasAsPng(canvas, filename);
+        showToast('Lista valigia scaricata');
+    }, 'image/png');
+}
+
+// ==================== WISHLIST (capi da comprare) ====================
+function openWishlist(){
+    document.getElementById('wishlistScreen').classList.add('active');
+    renderWishlistList();
+}
+function closeWishlist(){ document.getElementById('wishlistScreen').classList.remove('active'); }
+function renderWishlistList(){
+    const container = document.getElementById('wishlistListContainer');
+    if (state.wishlist.length === 0){
+        container.innerHTML = `<div class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 20.5s-7.5-4.6-9.8-9C.7 8.2 2 4.8 5.2 4.1c2-.4 3.9.5 5 2.1 1-1.6 3-2.5 4.9-2.1 3.2.7 4.6 4.1 3.1 7.4-2.3 4.4-6.2 9-6.2 9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            <p>Nessun desiderio ancora.<br>Salva qui i capi che vorresti comprare.</p>
+        </div>`;
+        return;
+    }
+    container.innerHTML = state.wishlist.map(item => `
+        <div class="wishlist-card">
+            <img src="${item.image||''}" alt="${item.name}">
+            <div class="info">
+                <div class="name">${item.name}</div>
+                ${item.note ? `<div class="note">${item.note}</div>` : ''}
+                ${item.price!==null ? `<div class="price">€ ${Number(item.price).toFixed(2)}</div>` : ''}
+            </div>
+            <div class="actions">
+                <button class="btn-outline" onclick="convertWishlistToWardrobe('${item.id}')">Ho comprato</button>
+                <button class="btn-danger-outline" onclick="deleteWishlistItem('${item.id}')">Elimina</button>
+            </div>
+        </div>`).join('');
+}
+function openNewWishlistForm(){
+    document.getElementById('wishlistNameInput').value = '';
+    document.getElementById('wishlistNoteInput').value = '';
+    document.getElementById('wishlistPriceInput').value = '';
+    document.getElementById('wishlistPreviewImg').style.display = 'none';
+    document.getElementById('wishlistPreviewPlaceholder').style.display = 'block';
+    state.currentWishlistImage = null;
+    document.getElementById('newWishlistModal').classList.add('active');
+}
+function closeNewWishlistForm(){ document.getElementById('newWishlistModal').classList.remove('active'); }
+function handleWishlistFileSelect(event){
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file || !file.type || !file.type.startsWith('image/')){ showToast('Seleziona un\'immagine valida'); return; }
+    const reader = new FileReader();
+    reader.onload = async e => {
+        const resized = await downscaleImage(e.target.result, 800);
+        state.currentWishlistImage = resized;
+        document.getElementById('wishlistPreviewImg').src = resized;
+        document.getElementById('wishlistPreviewImg').style.display = 'block';
+        document.getElementById('wishlistPreviewPlaceholder').style.display = 'none';
+    };
+    reader.onerror = () => showToast('Errore nella lettura del file');
+    reader.readAsDataURL(file);
+}
+async function createWishlistItem(){
+    const name = document.getElementById('wishlistNameInput').value.trim();
+    if (!name){ showToast('Dai un nome al capo desiderato'); return; }
+    const note = document.getElementById('wishlistNoteInput').value.trim();
+    const priceRaw = document.getElementById('wishlistPriceInput').value;
+    const item = applyWishlistDefaults({
+        id: genId(),
+        name,
+        image: state.currentWishlistImage || '',
+        note,
+        price: priceRaw ? parseFloat(priceRaw) : null,
+        category: null,
+        createdAt: new Date().toISOString()
+    });
+    state.wishlist.push(item);
+    await dbPut('wishlist', item);
+    closeNewWishlistForm();
+    renderWishlistList();
+}
+async function deleteWishlistItem(id){
+    if (!confirm('Rimuovere questo capo dalla wishlist?')) return;
+    state.wishlist = state.wishlist.filter(i => i.id !== id);
+    await dbDelete('wishlist', id);
+    renderWishlistList();
+}
+let pendingConvertCategory = null;
+function convertWishlistToWardrobe(id){
+    state.convertingWishlistId = id;
+    pendingConvertCategory = null;
+    const chips = document.getElementById('convertCategoryChips');
+    chips.innerHTML = CATEGORIES.map(c => `<div class="chip" onclick="selectConvertCategory('${c.id}', this)">${c.icon} ${c.name}</div>`).join('');
+    document.getElementById('convertWishlistModal').classList.add('active');
+}
+function closeConvertWishlistModal(){
+    document.getElementById('convertWishlistModal').classList.remove('active');
+    state.convertingWishlistId = null;
+}
+function selectConvertCategory(catId, el){
+    pendingConvertCategory = catId;
+    document.querySelectorAll('#convertCategoryChips .chip').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+}
+async function confirmConvertWishlist(){
+    if (!pendingConvertCategory){ showToast('Scegli una categoria'); return; }
+    const wish = state.wishlist.find(i => i.id === state.convertingWishlistId);
+    if (!wish) return;
+    const newItem = applyItemDefaults({
+        id: genId(),
+        category: pendingConvertCategory,
+        image: wish.image,
+        segmentedImage: wish.image,
+        name: wish.name,
+        favorite: false,
+        createdAt: new Date().toISOString()
+    });
+    state.wardrobe.push(newItem);
+    await dbPut('wardrobe', newItem);
+    state.wishlist = state.wishlist.filter(i => i.id !== wish.id);
+    await dbDelete('wishlist', wish.id);
+    closeConvertWishlistModal();
+    renderWishlistList();
+    renderCategories();
+    showToast('Capo spostato nell\'armadio 🎉');
+}
 
 // ==================== LIGHTBOX ====================
 function openImagePreview(itemId){
@@ -2293,10 +3074,12 @@ function closeSettings(){ document.getElementById('settingsModal').classList.rem
 function exportBackup(){
     const payload = {
         exportedAt: new Date().toISOString(),
-        version: 2,
+        version: 3,
         wardrobe: state.wardrobe,
         outfits: state.outfits,
-        outfitOrders: state.outfitOrders
+        outfitOrders: state.outfitOrders,
+        trips: state.trips,
+        wishlist: state.wishlist
     };
     const blob = new Blob([JSON.stringify(payload)], { type:'application/json' });
     const url = URL.createObjectURL(blob);
@@ -2320,9 +3103,13 @@ function importBackup(event){
             if (!Array.isArray(data.wardrobe) || typeof data.outfits !== 'object') throw new Error('Formato non valido');
             await dbClear('wardrobe');
             await dbClear('outfits');
+            await dbClear('trips');
+            await dbClear('wishlist');
             for (const item of data.wardrobe) await dbPut('wardrobe', applyItemDefaults(item));
             const outfitOrders = data.outfitOrders || {};
             for (const [date, items] of Object.entries(data.outfits)) await dbPut('outfits', { date, items, order: outfitOrders[date] });
+            for (const trip of (data.trips||[])) await dbPut('trips', applyTripDefaults(trip));
+            for (const item of (data.wishlist||[])) await dbPut('wishlist', applyWishlistDefaults(item));
             await loadData();
             renderCategories();
             initCalendar();
