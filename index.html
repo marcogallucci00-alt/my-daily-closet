@@ -631,12 +631,29 @@ svg{ display:block; }
 
 /* ===== TOAST ===== */
 .toast{
-    position:fixed; bottom:calc(24px + var(--safe-b)); left:50%; transform:translateX(-50%) translateY(100px);
-    background:var(--ink); color:#fff; padding:11px 20px; border-radius:var(--radius-md); font-size:13px; font-weight:500;
-    opacity:0; transition:all 0.25s var(--spring); z-index:900; max-width:85%; text-align:center;
+    position:fixed; bottom:calc(24px + var(--safe-b)); left:50%;
+    transform:translateX(-50%) translateY(16px) scale(0.94);
+    padding:13px 22px; border-radius:18px; font-size:13.5px; font-weight:600; letter-spacing:-0.01em;
+    opacity:0; transition:opacity 0.3s var(--spring), transform 0.3s var(--spring); z-index:900; max-width:85%; text-align:center;
+    background:rgba(255,255,255,0.55);
+    color:#2B2530;
+    backdrop-filter:blur(20px) saturate(180%);
+    -webkit-backdrop-filter:blur(20px) saturate(180%);
+    border:1px solid rgba(255,255,255,0.6);
+    box-shadow:0 8px 32px rgba(31,20,30,0.18), inset 0 1px 0 rgba(255,255,255,0.5);
 }
-.toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+.toast.show{ opacity:1; transform:translateX(-50%) translateY(0) scale(1); }
 @media (max-width:899px){ .toast{ bottom:calc(82px + var(--safe-b)); } }
+@media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]):not([data-theme="dark"]) .toast{
+        background:rgba(45,32,42,0.55); color:#F9EEF3; border-color:rgba(255,255,255,0.14);
+        box-shadow:0 8px 32px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+}
+:root[data-theme="dark"] .toast{
+    background:rgba(45,32,42,0.55); color:#F9EEF3; border-color:rgba(255,255,255,0.14);
+    box-shadow:0 8px 32px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08);
+}
 
 /* ===== ONBOARDING ===== */
 .onboarding-screen{
