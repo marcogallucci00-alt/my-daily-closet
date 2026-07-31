@@ -1,0 +1,32 @@
+{
+  "name": "My Daily Closet",
+  "short_name": "Daily Closet",
+  "description": "Il tuo armadio virtuale: importa i tuoi vestiti, componi l'outfit e pianifica ogni giorno sul calendario.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FDF4F7",
+  "theme_color": "#FDF4F7",
+  "lang": "it",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%23F293AC'/%3E%3Cpath d='M76 40l20-10 20 10M76 40l-6.6 14.6L40 66l-4 8v6.7L42.7 87H50M76 40v13.3a20 20 0 0 0 40 0V40M116 40l6.6 14.6L152 66l4 8v6.7L149.3 87H142M41.3 87l4 62a6.7 6.7 0 0 0 6.7 6h88a6.7 6.7 0 0 0 6.7-6l4-62' stroke='white' stroke-width='9.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

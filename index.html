@@ -1,0 +1,2401 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Daily Closet">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#FDF4F7" id="themeColorMeta">
+<meta name="description" content="Il tuo armadio virtuale: importa i tuoi vestiti, componi l'outfit e pianifica ogni giorno sul calendario.">
+<title>My Daily Closet</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+:root{
+    --ink:#5B4B63;
+    --text-2:#8D7B93;
+    --text-3:#B3A3B8;
+    --bg:#FDF6F9;
+    --surface:#FFFFFF;
+    --surface-2:#FBEEF3;
+    --surface-3:#F6E2EB;
+    --border:#F3DEE8;
+    --border-strong:#E9C9DA;
+    --accent:#F293AC;
+    --accent-hover:#E67796;
+    --accent-soft:#FDE6ED;
+    --danger:#E98BA0;
+    --danger-soft:#FDECF1;
+    --success:#8FCBAE;
+    --surface-translucent: rgba(255,255,255,0.92);
+    --radius-lg:16px;
+    --radius-md:10px;
+    --radius-sm:8px;
+    --shadow-sm: 0 1px 2px rgba(15,17,21,0.05);
+    --shadow-md: 0 6px 20px rgba(15,17,21,0.08);
+    --ease: cubic-bezier(.4,0,.2,1);
+    --spring: cubic-bezier(.32,1.2,.5,1);
+    --safe-t: env(safe-area-inset-top, 0px);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]):not([data-theme="dark"]){
+        --ink:#F5E6EC; --text-2:#D9B8C6; --text-3:#B08999;
+        --bg:#1E1420; --surface:#2B1B26; --surface-2:#35222F; --surface-3:#402A38;
+        --border:#4A3040; --border-strong:#5C3C4E;
+        --accent:#F293AC; --accent-hover:#FFA9C0; --accent-soft:#3A2430;
+        --danger:#F2798F; --danger-soft:#3A2026; --success:#8FCBAE;
+        --surface-translucent: rgba(30,20,32,0.85);
+    }
+}
+:root[data-theme="dark"]{
+    --ink:#F5E6EC; --text-2:#D9B8C6; --text-3:#B08999;
+    --bg:#1E1420; --surface:#2B1B26; --surface-2:#35222F; --surface-3:#402A38;
+    --border:#4A3040; --border-strong:#5C3C4E;
+    --accent:#F293AC; --accent-hover:#FFA9C0; --accent-soft:#3A2430;
+    --danger:#F2798F; --danger-soft:#3A2026; --success:#8FCBAE;
+    --surface-translucent: rgba(30,20,32,0.85);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html{-webkit-text-size-adjust:100%;}
+body{
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+    background:var(--bg);
+    min-height:100vh;
+    overflow-x:hidden;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    letter-spacing:-0.01em;
+}
+button{font-family:inherit;}
+input{font-family:inherit;}
+img{ -webkit-user-drag:none; user-select:none; }
+svg{ display:block; }
+
+/* ===== APP SHELL (mobile-first, expands into a real desktop layout) ===== */
+.app-shell{
+    max-width:1180px;
+    margin:0 auto;
+    min-height:100vh;
+    position:relative;
+    padding-bottom:calc(74px + var(--safe-b));
+}
+.app-grid{
+    display:block;
+}
+.left-col{ position:relative; }
+.right-col{ position:relative; }
+.left-col.tab-hidden, .right-col.tab-hidden{ display:none; }
+
+@media (min-width:900px){
+    .app-shell{ padding-bottom:0; }
+    .app-grid{
+        display:grid;
+        grid-template-columns:380px 1fr;
+        gap:0;
+        align-items:start;
+    }
+    .left-col{
+        position:sticky;
+        top:0;
+        height:calc(100vh - 57px);
+        overflow-y:auto;
+        border-right:1px solid var(--border);
+    }
+    .right-col{ min-height:100vh; }
+    .left-col.tab-hidden, .right-col.tab-hidden{ display:block; }
+    .wardrobe-section{ margin-top:0; border-radius:0; min-height:100vh; box-shadow:none; }
+}
+
+/* ===== TOP BAR (persistente, sempre visibile) ===== */
+.topbar{
+    position:sticky; top:0; z-index:120;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:calc(12px + var(--safe-t)) 18px 12px;
+    background:var(--surface-translucent);
+    backdrop-filter:blur(16px);
+    -webkit-backdrop-filter:blur(16px);
+    border-bottom:1px solid var(--border);
+}
+.brand{ display:flex; align-items:center; gap:9px; }
+.brand-dot{
+    width:20px; height:20px; border-radius:6px;
+    background:var(--accent);
+}
+.brand h1{ font-size:15px; font-weight:700; color:var(--ink); letter-spacing:-0.01em; }
+.header-actions{ display:flex; align-items:center; gap:10px; }
+.header-sub{ color:var(--text-3); font-size:12px; font-weight:500; }
+.icon-btn{
+    width:32px; height:32px; border-radius:var(--radius-sm); border:1px solid transparent;
+    background:var(--surface-2); color:var(--text-2);
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+    transition:transform .12s var(--spring), background .12s, border-color .12s;
+}
+.icon-btn svg{ width:17px; height:17px; }
+.icon-btn:hover{ background:var(--surface-3); }
+.icon-btn:active{ transform:scale(0.9); }
+
+/* ===== CALENDARIO ===== */
+.calendar-hero{ padding:14px 18px 8px; }
+.calendar-card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius-lg);
+    padding:14px;
+}
+.calendar-nav{ display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+.cal-arrow{
+    width:28px;height:28px; border-radius:var(--radius-sm); border:none;
+    background:var(--surface-2); color:var(--text-2);
+    cursor:pointer; display:flex;align-items:center;justify-content:center;
+    transition:background .12s;
+}
+.cal-arrow svg{ width:16px; height:16px; }
+.cal-arrow:hover{ background:var(--surface-3); }
+.cal-arrow:active{ transform:scale(0.9); }
+.cal-label{
+    font-size:14px; font-weight:600;
+    color:var(--ink); cursor:pointer;
+}
+.cal-week{ display:flex; gap:6px; touch-action:pan-y; }
+.cal-day{
+    flex:1; text-align:center; padding:10px 2px 9px; border-radius:var(--radius-sm); cursor:pointer;
+    transition:all 0.15s var(--ease); background:var(--surface-2);
+    position:relative; border:1.5px solid transparent;
+}
+.cal-day .num{ display:block; font-size:14.5px; font-weight:700; color:var(--ink); }
+.cal-day .lbl{ display:block; font-size:9px; font-weight:600; text-transform:uppercase; letter-spacing:0.4px; color:var(--text-3); margin-top:3px; }
+.cal-day .dot{ width:4px;height:4px;border-radius:50%; background:var(--accent); margin:5px auto 0; opacity:0; }
+.cal-day.has-outfit .dot{ opacity:1; }
+.cal-day.today{ border-color:var(--accent); }
+.cal-day.active{
+    background:var(--accent);
+}
+.cal-day.active .num{ color:#fff; }
+.cal-day.active .lbl{ color:rgba(255,255,255,0.75); }
+.cal-day.active .dot{ background:#fff; }
+.cal-today-btn{
+    display:block; margin:12px auto 0; background:none;border:none;
+    color:var(--accent); font-size:12px; font-weight:600; cursor:pointer;
+}
+.cal-today-btn:hover{ text-decoration:underline; }
+
+/* ===== Sheet modal ===== */
+.sheet-modal{
+    display:none; position:fixed; inset:0; background:rgba(15,17,21,0.45);
+    z-index:500; align-items:flex-end; justify-content:center;
+}
+.sheet-modal.active{ display:flex; animation:fadeIn 0.15s ease; }
+@keyframes fadeIn{ from{opacity:0;} to{opacity:1;} }
+.sheet{
+    background:var(--surface); border-radius:18px 18px 0 0; padding:10px 20px 28px;
+    width:100%; max-width:460px; box-shadow:0 -8px 30px rgba(15,17,21,0.15);
+    animation:slideUp 0.22s var(--spring); max-height:88vh; overflow-y:auto;
+    border:1px solid var(--border); border-bottom:none;
+}
+@media (min-width:640px){
+    .sheet-modal{ align-items:center; }
+    .sheet{ border-radius:16px; padding-top:20px; border-bottom:1px solid var(--border); }
+    .sheet-grabber{ display:none; }
+}
+@keyframes slideUp{ from{transform:translateY(24px); opacity:0;} to{transform:translateY(0); opacity:1;} }
+.sheet-grabber{ width:34px; height:4px; border-radius:2px; background:var(--border-strong); margin:2px auto 16px; }
+.sheet-header{ display:flex;align-items:center;justify-content:space-between; margin-bottom:16px; }
+.sheet-header span, .sheet-header h3{
+    font-size:16px; font-weight:700; color:var(--ink);
+}
+.sheet .cal-arrow{ background:var(--surface-2); color:var(--text-2); }
+.month-weekdays{ display:grid; grid-template-columns:repeat(7,1fr); margin-bottom:6px; }
+.month-weekdays span{ text-align:center; font-size:10px; font-weight:600; color:var(--text-3); text-transform:uppercase; }
+.month-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-bottom:18px; }
+.month-day{
+    aspect-ratio:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    border-radius:var(--radius-sm); cursor:pointer; font-size:13px; font-weight:600; color:var(--ink); position:relative;
+    transition:background .12s;
+}
+.month-day:not(.empty):hover{ background:var(--surface-2); }
+.month-day.empty{ cursor:default; }
+.month-day.today{ border:1.5px solid var(--accent); }
+.month-day.selected{
+    background:var(--accent); color:#fff;
+}
+.month-day .dot{ width:4px;height:4px;border-radius:50%; background:var(--accent); margin-top:2px; }
+.month-day.selected .dot{ background:#fff; }
+.sheet-close{
+    width:100%; padding:13px; border-radius:var(--radius-md); border:1px solid var(--border);
+    background:var(--surface-2); color:var(--ink); font-weight:600; font-size:14px; cursor:pointer;
+}
+.sheet-close:hover{ background:var(--surface-3); }
+
+/* ===== OUTFIT DEL GIORNO (lista dei capi selezionati) ===== */
+.avatar-section{ padding:18px 18px 8px; text-align:left; }
+.avatar-date{ font-size:13px; font-weight:600; color:var(--text-2); margin-bottom:12px; text-align:center; }
+.outfit-list{
+    width:100%; min-height:180px; position:relative;
+    border-radius:var(--radius-lg);
+    background:var(--surface); border:1px solid var(--border);
+}
+.stage-empty{
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:10px; padding:40px 34px; color:var(--text-3); text-align:center; transition:opacity .2s;
+}
+.stage-empty svg{ width:30px; height:30px; opacity:.6; }
+.stage-empty p{ font-size:12px; line-height:1.55; color:var(--text-2); }
+.outfit-row{
+    display:flex; align-items:center; gap:12px; padding:10px 12px;
+    border-bottom:1px solid var(--border); cursor:pointer; transition:background .12s;
+}
+.outfit-row:last-child{ border-bottom:none; }
+.outfit-row:hover{ background:var(--surface-2); }
+.outfit-row-thumb{
+    width:48px; height:48px; flex:0 0 auto; border-radius:var(--radius-sm); overflow:hidden;
+    background:var(--surface-2); border:1px solid var(--border);
+}
+.outfit-row-thumb img{ width:100%; height:100%; object-fit:cover; }
+.outfit-row-text{ flex:1; min-width:0; }
+.outfit-row-text .cat{ display:block; font-size:10.5px; font-weight:600; color:var(--text-3); text-transform:uppercase; letter-spacing:.3px; margin-bottom:2px; }
+.outfit-row-text .name{ display:block; font-size:13.5px; font-weight:600; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.outfit-row-remove{
+    flex:0 0 auto; width:28px; height:28px; border-radius:var(--radius-sm); border:none;
+    background:var(--surface-2); color:var(--text-3); display:flex; align-items:center; justify-content:center; cursor:pointer;
+}
+.outfit-row-remove svg{ width:14px; height:14px; }
+.outfit-row-remove:hover{ background:var(--danger-soft); color:var(--danger); }
+.drag-handle{
+    flex:0 0 auto; width:20px; height:32px; display:flex; align-items:center; justify-content:center;
+    color:var(--text-3); cursor:grab; touch-action:none;
+}
+.drag-handle svg{ width:14px; height:14px; }
+.outfit-row.dragging{ opacity:0.5; background:var(--surface-2); }
+.outfit-row{ transition:background .12s, opacity .12s; }
+
+/* ===== LIGHTBOX ===== */
+.lightbox-modal{
+    display:none; position:fixed; inset:0; z-index:800; background:rgba(15,17,21,0.88);
+    align-items:center; justify-content:center; flex-direction:column; gap:16px; padding:40px 20px;
+}
+.lightbox-modal.active{ display:flex; animation:fadeIn 0.15s ease; }
+.lightbox-modal img{ max-width:100%; max-height:65vh; border-radius:var(--radius-md); object-fit:contain; background:#fff; }
+.lightbox-caption{ text-align:center; color:#fff; }
+.lightbox-caption strong{ display:block; font-size:15px; font-weight:600; margin-bottom:3px; }
+.lightbox-caption span{ font-size:12px; color:rgba(255,255,255,0.55); text-transform:uppercase; letter-spacing:.3px; }
+.lightbox-close{
+    position:absolute; top:calc(16px + var(--safe-t)); right:16px; width:36px; height:36px; border-radius:50%;
+    background:rgba(255,255,255,0.12); border:none; display:flex; align-items:center; justify-content:center; cursor:pointer;
+}
+.lightbox-close svg{ width:18px; height:18px; }
+.avatar-actions{ display:flex; gap:8px; max-width:300px; margin:16px auto 0; }
+.btn-save{
+    flex:2; padding:13px; background:var(--accent);
+    color:#fff; border:none; border-radius:var(--radius-md); font-size:14px; font-weight:600;
+    cursor:pointer; box-shadow:var(--shadow-sm); transition:background .12s, transform .1s;
+    display:flex; align-items:center; justify-content:center; gap:7px;
+}
+.btn-save svg{ width:16px; height:16px; }
+.btn-save:hover{ background:var(--accent-hover); }
+.btn-save:active{ transform:scale(0.98); }
+.btn-clear{
+    flex:1; padding:13px 8px; background:var(--surface); color:var(--text-2); border:1px solid var(--border);
+    border-radius:var(--radius-md); font-size:13px; font-weight:600; cursor:pointer;
+}
+.btn-clear:hover{ background:var(--surface-2); }
+.btn-share{
+    flex:0 0 auto; width:44px; padding:13px; background:var(--surface); color:var(--text-2); border:1px solid var(--border);
+    border-radius:var(--radius-md); cursor:pointer; display:flex; align-items:center; justify-content:center;
+}
+.btn-share svg{ width:17px; height:17px; }
+.btn-share:hover{ background:var(--surface-2); }
+
+.btn-surprise{
+    width:100%; padding:11px; margin-bottom:12px; background:var(--accent-soft); color:var(--accent-hover);
+    border:1px dashed var(--accent); border-radius:var(--radius-md); font-weight:700; font-size:13px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:7px; transition:transform .12s var(--spring), background .12s;
+}
+.btn-surprise svg{ width:15px; height:15px; }
+.btn-surprise:hover{ background:var(--accent); color:#fff; }
+.btn-surprise:active{ transform:scale(0.98); }
+
+.weather-widget{
+    display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:12px; padding:9px 12px;
+    background:var(--surface-2); border-radius:var(--radius-md); font-size:12.5px; color:var(--text-2); cursor:pointer;
+    font-weight:600; text-align:center;
+}
+.weather-widget .w-icon{ font-size:16px; }
+.weather-widget .w-temp{ color:var(--ink); font-weight:700; }
+
+/* ===== WARDROBE ===== */
+.wardrobe-section{
+    margin-top:8px; background:var(--surface);
+    padding:20px 18px 32px;
+}
+@media (max-width:899px){ .wardrobe-section{ border-top:1px solid var(--border); } }
+.wardrobe-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; gap:12px; }
+.section-title{ font-size:16px; font-weight:700; color:var(--ink); }
+.search-wrap{ position:relative; margin-bottom:12px; }
+.search-input{
+    width:100%; padding:11px 14px 11px 36px; background:var(--surface-2); border:1px solid transparent;
+    border-radius:var(--radius-md); font-size:13.5px; color:var(--ink); outline:none;
+    transition:border-color .12s, background .12s;
+}
+.search-input:focus{ border-color:var(--accent); background:var(--surface); }
+.search-icon{ position:absolute; left:11px; top:50%; transform:translateY(-50%); color:var(--text-3); display:flex; }
+.search-icon svg{ width:15px; height:15px; }
+
+.filter-row{ display:flex; gap:8px; overflow-x:auto; padding-bottom:2px; margin-bottom:12px; scrollbar-width:none; }
+.filter-row::-webkit-scrollbar{ display:none; }
+.filter-chip{
+    flex:0 0 auto; padding:7px 13px; background:var(--surface-2); border:1px solid transparent; border-radius:var(--radius-sm);
+    font-size:12px; font-weight:600; color:var(--text-2); cursor:pointer; white-space:nowrap; transition:all .12s var(--spring);
+}
+.filter-chip:active{ transform:scale(0.94); }
+.filter-chip.selected{ background:var(--accent-soft); color:var(--accent); border-color:var(--accent); }
+
+.cat-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:6px; }
+.cat-card{
+    background:var(--surface-2); border-radius:var(--radius-md); padding:12px 6px; text-align:center; cursor:pointer;
+    border:1px solid transparent; transition:all 0.15s var(--spring); position:relative;
+}
+.cat-card:hover{ background:var(--surface-3); }
+.cat-card:active{ transform:scale(0.94); }
+.cat-card.selected{ border-color:var(--accent); background:var(--accent-soft); }
+.cat-icon{ font-size:19px; margin-bottom:5px; }
+.cat-name{ font-size:10px; font-weight:600; color:var(--text-2); }
+.cat-count{ font-size:9px; color:var(--text-3); margin-top:1px; }
+
+.items-grid{
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); gap:8px;
+    max-height:340px; overflow-y:auto; padding:10px; background:var(--surface-2); border-radius:var(--radius-md); margin:12px 0 16px;
+}
+@media (min-width:900px){ .items-grid{ max-height:none; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); } }
+.item-thumb{
+    aspect-ratio:1; background:var(--surface); border-radius:var(--radius-sm); overflow:hidden; cursor:pointer;
+    border:2px solid transparent; position:relative; transition:transform .12s var(--spring), border-color .12s;
+}
+.item-thumb:hover{ transform:translateY(-1px); }
+.item-thumb:active{ transform:scale(0.95); }
+.item-thumb.selected{ border-color:var(--accent); box-shadow:var(--shadow-sm); }
+.item-thumb img{ width:100%; height:100%; object-fit:cover; background:
+    linear-gradient(45deg,#eef0f3 25%,transparent 25%),linear-gradient(-45deg,#eef0f3 25%,transparent 25%),
+    linear-gradient(45deg,transparent 75%,#eef0f3 75%),linear-gradient(-45deg,transparent 75%,#eef0f3 75%);
+    background-size:12px 12px; background-position:0 0,0 6px,6px -6px,-6px 0; }
+.item-fav{ position:absolute; top:4px; left:4px; font-size:11px; color:#fff; filter:drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
+.item-info-btn{
+    position:absolute; top:3px; right:3px; width:20px; height:20px; border-radius:var(--radius-sm);
+    background:rgba(15,17,21,0.55); color:#fff; border:none;
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+}
+.item-info-btn svg{ width:12px; height:12px; }
+.item-name-tag{
+    position:absolute; bottom:0; left:0; right:0; background:linear-gradient(to top, rgba(15,17,21,0.65), transparent);
+    color:#fff; font-size:9px; font-weight:600; padding:10px 6px 4px; text-align:left;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.empty-state{ text-align:center; padding:30px 16px; color:var(--text-3); }
+.empty-state svg{ width:26px; height:26px; margin-bottom:8px; opacity:.6; }
+.empty-state p{ font-size:12.5px; line-height:1.5; }
+
+.btn-add{
+    width:100%; padding:13px; background:var(--surface); color:var(--ink); border:1px solid var(--border);
+    border-radius:var(--radius-md); font-weight:600; font-size:13.5px; cursor:pointer; margin-bottom:14px;
+    transition:background .12s, transform .12s var(--spring);
+    display:flex; align-items:center; justify-content:center; gap:6px;
+}
+.btn-add svg{ width:15px; height:15px; }
+.btn-add:hover{ background:var(--surface-2); }
+.btn-add:active{ transform:scale(0.98); }
+
+/* ===== ITEM DETAIL SHEET ===== */
+.item-detail-preview{
+    width:100%; height:200px; border-radius:var(--radius-md); margin-bottom:16px; overflow:hidden;
+    background:var(--surface-2); display:flex; align-items:center; justify-content:center; border:1px solid var(--border);
+}
+.item-detail-preview img{ max-width:100%; max-height:100%; object-fit:contain; }
+.field-label{ display:block; font-weight:600; margin-bottom:7px; color:var(--text-2); font-size:12px; }
+.text-input{
+    width:100%; padding:12px 14px; background:var(--surface-2); border:1px solid transparent; border-radius:var(--radius-md);
+    font-size:13.5px; color:var(--ink); outline:none; margin-bottom:16px; transition:border-color .12s, background .12s;
+}
+.text-input:focus{ border-color:var(--accent); background:var(--surface); }
+.detail-actions{ display:flex; gap:8px; margin-bottom:10px; }
+.btn-primary-full{
+    width:100%; padding:13px; margin-top:6px; background:var(--accent);
+    color:#fff; border:none; border-radius:var(--radius-md); font-weight:600; font-size:14px; cursor:pointer;
+    box-shadow:var(--shadow-sm); transition:background .12s, transform .1s;
+}
+.btn-primary-full:hover{ background:var(--accent-hover); }
+.btn-primary-full:active{ transform:scale(0.99); }
+.btn-primary-full:disabled{ opacity:0.4; box-shadow:none; cursor:default; transform:none; }
+.btn-danger-outline{
+    flex:1; padding:12px; background:var(--surface); color:var(--danger); border:1px solid var(--border);
+    border-radius:var(--radius-md); font-weight:600; font-size:13px; cursor:pointer;
+}
+.btn-danger-outline:hover{ background:var(--danger-soft); border-color:var(--danger); }
+.btn-ghost-outline{
+    flex:1; padding:12px; background:var(--surface); color:var(--text-2); border:1px solid var(--border);
+    border-radius:var(--radius-md); font-weight:600; font-size:13px; cursor:pointer;
+}
+.btn-ghost-outline:hover{ background:var(--surface-2); }
+.btn-ghost-outline.active-toggle{ background:var(--accent-soft); color:var(--accent); border-color:var(--accent); }
+
+.color-swatch-row{ display:flex; flex-wrap:wrap; gap:10px; margin-bottom:16px; }
+.color-swatch{
+    width:28px; height:28px; border-radius:50%; cursor:pointer; position:relative;
+    border:1.5px solid var(--border-strong); transition:transform .12s var(--spring), box-shadow .12s;
+}
+.color-swatch:hover{ transform:scale(1.08); }
+.color-swatch.selected{ box-shadow:0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.color-swatch .check{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#fff; font-size:13px; text-shadow:0 1px 2px rgba(0,0,0,.5); }
+
+.tag-input-row{ display:flex; gap:8px; align-items:stretch; margin-bottom:10px; }
+.tag-chip-row{ display:flex; flex-wrap:wrap; gap:7px; margin-bottom:16px; }
+.tag-chip{
+    display:flex; align-items:center; gap:6px; padding:6px 8px 6px 12px; background:var(--surface-2);
+    border-radius:var(--radius-sm); font-size:12px; font-weight:600; color:var(--text-2);
+}
+.tag-chip button{ background:none; border:none; color:var(--text-3); cursor:pointer; font-size:13px; line-height:1; padding:2px; }
+.tag-chip button:hover{ color:var(--danger); }
+
+.laundry-badge{
+    position:absolute; bottom:0; left:0; right:0; background:rgba(93,75,99,0.78);
+    color:#fff; font-size:9px; font-weight:700; text-align:center; padding:3px 4px; letter-spacing:.3px;
+    text-transform:uppercase;
+}
+
+/* ===== IMPORT SCREEN ===== */
+.import-screen{ display:none; position:fixed; inset:0; background:var(--bg); z-index:200; overflow-y:auto; }
+.import-screen.active{ display:block; animation:fadeIn .15s ease; }
+.import-header{
+    padding:calc(14px + var(--safe-t)) 18px 12px; background:var(--surface); border-bottom:1px solid var(--border);
+    display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:5;
+}
+.import-header h2{ color:var(--ink); font-weight:700; font-size:15px; }
+.back-btn{ width:32px;height:32px;border-radius:var(--radius-sm); background:var(--surface-2); border:none; color:var(--text-2); cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.back-btn svg{ width:17px; height:17px; }
+.back-btn:hover{ background:var(--surface-3); }
+.import-content{ padding:20px 18px; max-width:520px; margin:0 auto; }
+.upload-area{
+    width:100%; height:260px; background:var(--surface); border:1.5px dashed var(--border-strong); border-radius:var(--radius-lg);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; margin-bottom:12px;
+    position:relative; overflow:hidden; transition:border-color .12s, background .12s;
+}
+.upload-area.dragover{ background:var(--accent-soft); border-color:var(--accent); }
+.upload-area.has-image{ border-style:solid; border-color:var(--border); }
+.upload-area img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.upload-placeholder{ text-align:center; color:var(--text-3); padding:0 24px; }
+.upload-placeholder svg{ width:40px; height:40px; margin-bottom:12px; opacity:.6; }
+.upload-buttons{ display:flex; gap:8px; margin-bottom:18px; }
+.upload-buttons button{ margin:0; }
+.btn-outline{
+    flex:1; padding:12px; background:var(--surface); color:var(--ink); border:1px solid var(--border);
+    border-radius:var(--radius-md); font-weight:600; font-size:13px; cursor:pointer; transition:background .12s, transform .12s var(--spring);
+    display:flex; align-items:center; justify-content:center; gap:6px;
+}
+.btn-outline svg{ width:15px; height:15px; }
+.btn-outline:hover{ background:var(--surface-2); }
+.btn-outline:active{ transform:scale(0.97); }
+.category-select label{ display:block; font-weight:600; margin-bottom:9px; color:var(--text-2); font-size:12px; }
+.category-chips{ display:flex; flex-wrap:wrap; gap:7px; margin-bottom:18px; }
+.chip{
+    padding:8px 13px; background:var(--surface-2); border:1px solid transparent; border-radius:var(--radius-sm); cursor:pointer;
+    font-size:12.5px; font-weight:500; color:var(--text-2); transition:all .12s var(--spring);
+}
+.chip:active{ transform:scale(0.94); }
+.chip.selected{ background:var(--accent-soft); color:var(--accent); border-color:var(--accent); }
+.processing-indicator{ display:none; text-align:center; padding:18px; }
+.processing-indicator.active{ display:block; }
+.spinner{ width:36px;height:36px; border:3px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; margin:0 auto 12px; }
+@keyframes spin{ to{ transform:rotate(360deg); } }
+.hidden-input{ display:none; }
+
+/* ===== CAMERA MODAL ===== */
+.camera-modal{ display:none; position:fixed; inset:0; background:#000; z-index:600; align-items:center; justify-content:center; }
+.camera-modal.active{ display:flex; }
+.camera-content{ position:relative; width:100%; height:100%; display:flex; flex-direction:column; }
+#cameraVideo{ flex:1; width:100%; height:100%; object-fit:cover; background:#000; }
+.camera-error{ display:none; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); color:#fff; text-align:center; padding:20px; max-width:300px; }
+.camera-error.active{ display:block; }
+.camera-controls{ position:absolute; bottom:32px; left:0; right:0; display:flex; align-items:center; justify-content:space-around; padding:0 30px; }
+.cam-btn{ background:rgba(255,255,255,0.15); border:none; color:#fff; border-radius:var(--radius-md); padding:11px 16px; font-size:13px; font-weight:600; cursor:pointer; }
+.cam-shoot{ width:64px; height:64px; border-radius:50%; background:#fff; border:4px solid rgba(255,255,255,0.4); font-size:0; padding:0; }
+.cam-switch{ width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; padding:0; }
+.cam-switch svg{ width:19px; height:19px; }
+
+/* ===== SETTINGS ===== */
+.settings-row{
+    display:flex; align-items:center; justify-content:space-between; padding:14px 2px;
+    border-bottom:1px solid var(--border);
+}
+.settings-row:last-child{ border-bottom:none; }
+.settings-row-text strong{ display:block; font-size:13.5px; color:var(--ink); margin-bottom:2px; font-weight:600; }
+.settings-row-text span{ font-size:11.5px; color:var(--text-3); }
+.settings-stats{ display:flex; gap:8px; margin-bottom:18px; }
+.stat-box{ flex:1; background:var(--surface-2); border-radius:var(--radius-md); padding:14px 8px; text-align:center; }
+.stat-box .n{ font-size:20px; font-weight:700; color:var(--accent); display:block; }
+.stat-box .l{ font-size:10px; color:var(--text-3); font-weight:600; text-transform:uppercase; letter-spacing:.3px; }
+
+.toggle-pill{ width:44px; height:26px; border-radius:999px; background:var(--surface-3); position:relative; cursor:pointer; flex:0 0 auto; border:none; transition:background .15s; }
+.toggle-pill .dot{ position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; box-shadow:var(--shadow-sm); transition:transform .15s var(--spring); }
+.toggle-pill.on{ background:var(--accent); }
+.toggle-pill.on .dot{ transform:translateX(18px); }
+
+.stats-bar-row{ margin-bottom:12px; }
+.stats-bar-label{ display:flex; justify-content:space-between; font-size:11.5px; font-weight:600; color:var(--text-2); margin-bottom:5px; }
+.stats-bar-track{ height:8px; border-radius:4px; background:var(--surface-2); overflow:hidden; }
+.stats-bar-fill{ height:100%; background:var(--accent); border-radius:4px; transition:width .3s var(--ease); }
+.stats-item-row{ display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--border); }
+.stats-item-row:last-child{ border-bottom:none; }
+.stats-item-row img{ width:36px; height:36px; border-radius:var(--radius-sm); object-fit:cover; background:var(--surface-2); flex:0 0 auto; }
+.stats-item-row .name{ flex:1; font-size:12.5px; font-weight:600; color:var(--ink); }
+.stats-item-row .count{ font-size:11px; font-weight:700; color:var(--accent); }
+
+/* ===== TAB BAR (navigazione mobile) ===== */
+.tab-bar{
+    display:flex; position:fixed; left:0; right:0; bottom:0; z-index:150;
+    padding:6px 12px calc(6px + var(--safe-b));
+    background:var(--surface-translucent);
+    backdrop-filter:blur(16px);
+    -webkit-backdrop-filter:blur(16px);
+    border-top:1px solid var(--border);
+}
+.tab-btn{
+    flex:1; display:flex; flex-direction:column; align-items:center; gap:2px;
+    background:none; border:none; padding:6px 4px; cursor:pointer; color:var(--text-3);
+    transition:color .12s, transform .12s var(--spring);
+}
+.tab-btn svg{ width:22px; height:22px; transition:transform .12s var(--spring); }
+.tab-btn span{ font-size:10px; font-weight:600; }
+.tab-btn:active{ transform:scale(0.92); }
+.tab-btn.active{ color:var(--accent); }
+@media (min-width:900px){ .tab-bar{ display:none; } }
+
+/* ===== TOAST ===== */
+.toast{
+    position:fixed; bottom:calc(24px + var(--safe-b)); left:50%; transform:translateX(-50%) translateY(100px);
+    background:var(--ink); color:#fff; padding:11px 20px; border-radius:var(--radius-md); font-size:13px; font-weight:500;
+    opacity:0; transition:all 0.25s var(--spring); z-index:900; max-width:85%; text-align:center;
+}
+.toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+@media (max-width:899px){ .toast{ bottom:calc(82px + var(--safe-b)); } }
+
+/* ===== ONBOARDING ===== */
+.onboarding-screen{
+    position:fixed; inset:0; z-index:1000;
+    background:linear-gradient(160deg,#F9C0D0 0%, #E5AEE0 45%, #C7B8ED 100%);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; padding:40px 24px; overflow:hidden;
+}
+.onboarding-screen.hidden{ display:none; }
+.onb-icon{
+    width:64px; height:64px; margin-bottom:24px; position:relative; z-index:2;
+    display:flex; align-items:center; justify-content:center; border-radius:20px;
+    background:rgba(255,255,255,0.35);
+    backdrop-filter:blur(6px);
+}
+.onb-icon svg{ width:30px; height:30px; }
+.onboarding-title{ font-size:24px; color:#fff; font-weight:700; margin-bottom:10px; text-align:center; position:relative; z-index:2; letter-spacing:-0.01em; text-shadow:0 2px 12px rgba(150,80,120,0.25); }
+.onboarding-text{ font-size:13.5px; color:rgba(255,255,255,0.9); text-align:center; margin-bottom:32px; line-height:1.6; position:relative; z-index:2; max-width:280px; }
+.onboarding-btn{
+    width:100%; max-width:280px; padding:14px; background:#fff;
+    color:#E67796; border:none; border-radius:var(--radius-md); font-size:14px; font-weight:700; cursor:pointer; position:relative; z-index:2;
+    box-shadow:0 8px 24px rgba(150,80,120,0.25);
+    transition:transform .12s var(--spring), box-shadow .12s;
+}
+.onboarding-btn:hover{ box-shadow:0 10px 28px rgba(150,80,120,0.32); }
+.onboarding-btn:active{ transform:scale(0.97); }
+
+.hidden{ display:none !important; }
+::-webkit-scrollbar{ width:5px; }
+::-webkit-scrollbar-track{ background:var(--surface-2); border-radius:3px; }
+::-webkit-scrollbar-thumb{ background:var(--border-strong); border-radius:3px; }
+</style>
+</head>
+<body>
+
+<!-- Onboarding -->
+<div class="onboarding-screen" id="onboardingScreen">
+    <div class="onb-icon">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M9 4l3-1.5L15 4M9 4l-1 2.2L4.5 7.5A1 1 0 0 0 4 8.4V9a1 1 0 0 0 1 1h1.2M9 4v2a3 3 0 0 0 6 0V4M15 4l1 2.2 3.5 1.3a1 1 0 0 1 .5.9V9a1 1 0 0 1-1 1h-1.2M6.2 10l.6 9.3a1 1 0 0 0 1 .9h8.4a1 1 0 0 0 1-.9l.6-9.3" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+    </div>
+    <h1 class="onboarding-title">My Daily Closet</h1>
+    <p class="onboarding-text">Il tuo armadio virtuale. Carica le foto dei tuoi capi senza sfondo e componi il tuo outfit ogni giorno sul calendario.</p>
+    <button class="onboarding-btn" onclick="completeOnboarding()">Inizia ora</button>
+</div>
+
+<div class="app-shell">
+    <!-- TOPBAR (sempre visibile) -->
+    <div class="topbar">
+        <div class="brand">
+            <div class="brand-dot"></div>
+            <h1>My Daily Closet</h1>
+        </div>
+        <div class="header-actions">
+            <span class="header-sub" id="wardrobeCount">0 capi</span>
+            <button class="icon-btn" onclick="openSettings()" aria-label="Impostazioni">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 7h10M18 7h2M4 12h2M10 12h10M4 17h10M18 17h2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="15" cy="7" r="2.2" stroke="currentColor" stroke-width="1.7"/><circle cx="6" cy="12" r="2.2" stroke="currentColor" stroke-width="1.7"/><circle cx="15" cy="17" r="2.2" stroke="currentColor" stroke-width="1.7"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="app-grid">
+        <div class="left-col" id="tabPanelToday">
+            <!-- CALENDARIO -->
+            <div class="calendar-hero">
+                <div class="calendar-card">
+                    <div class="calendar-nav">
+                        <button class="cal-arrow" onclick="navigateWeek(-1)" aria-label="Settimana precedente"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M15 5 8 12l7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                        <span class="cal-label" id="calendarLabel" onclick="openMonthView()"></span>
+                        <button class="cal-arrow" onclick="navigateWeek(1)" aria-label="Settimana successiva"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                    </div>
+                    <div class="cal-week" id="calendarWeek"></div>
+                    <button class="cal-today-btn" onclick="goToToday()">Torna a oggi</button>
+                </div>
+            </div>
+
+            <!-- OUTFIT DEL GIORNO (lista capi selezionati) -->
+            <div class="avatar-section">
+                <p class="avatar-date" id="avatarDateLabel">Oggi</p>
+                <div class="weather-widget hidden" id="weatherWidget" onclick="refreshWeatherWidget()"></div>
+                <button class="btn-surprise" onclick="generateOutfit()">
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                    Sorprendimi
+                </button>
+                <div class="outfit-list" id="outfitList">
+                    <div class="stage-empty" id="stageEmpty">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9 4l3-1.5L15 4M9 4l-1 2.2L4.5 7.5A1 1 0 0 0 4 8.4V9a1 1 0 0 0 1 1h1.2M9 4v2a3 3 0 0 0 6 0V4M15 4l1 2.2 3.5 1.3a1 1 0 0 1 .5.9V9a1 1 0 0 1-1 1h-1.2M6.2 10l.6 9.3a1 1 0 0 0 1 .9h8.4a1 1 0 0 0 1-.9l.6-9.3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <p>Scegli dei capi dal tuo armadio: appariranno qui in lista, pronti da salvare come outfit del giorno.</p>
+                    </div>
+                    <div id="outfitListRows"></div>
+                </div>
+                <div class="avatar-actions">
+                    <button class="btn-save" onclick="saveOutfit()">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 6 9 17l-5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        Salva outfit
+                    </button>
+                    <button class="btn-clear" onclick="clearOutfitSelection()">Svuota</button>
+                    <button class="btn-share" onclick="shareOutfitImage()" aria-label="Condividi look">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="18" cy="5" r="2.4" stroke="currentColor" stroke-width="1.6"/><circle cx="6" cy="12" r="2.4" stroke="currentColor" stroke-width="1.6"/><circle cx="18" cy="19" r="2.4" stroke="currentColor" stroke-width="1.6"/><path d="M8.1 10.7 15.9 6.3M8.1 13.3l7.8 4.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-col tab-hidden" id="tabPanelWardrobe">
+            <!-- WARDROBE -->
+            <div class="wardrobe-section">
+                <div class="wardrobe-head">
+                    <h2 class="section-title">Il tuo armadio</h2>
+                </div>
+                <div class="search-wrap">
+                    <span class="search-icon">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.7"/><path d="m20 20-3.6-3.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                    </span>
+                    <input class="search-input" id="searchInput" placeholder="Cerca un capo..." oninput="onSearchInput(this.value)">
+                </div>
+                <div class="filter-row" id="favFilterRow">
+                    <div class="filter-chip fav" id="favChip" onclick="toggleFavFilter()">★ Preferiti</div>
+                </div>
+                <div class="filter-row" id="seasonFilterRow"></div>
+                <div class="filter-row" id="colorFilterRow"></div>
+                <div class="filter-row hidden" id="tagFilterRow"></div>
+                <div class="cat-grid" id="categoriesGrid"></div>
+                <div id="itemsContainer" class="hidden">
+                    <div class="items-grid" id="itemsGrid"></div>
+                </div>
+                <button class="btn-add" onclick="openImport()">
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                    Aggiungi nuovo capo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB BAR (solo mobile) -->
+    <nav class="tab-bar" id="tabBar">
+        <button class="tab-btn active" id="tabBtnToday" onclick="switchTab('today')">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="3.5" y="3.5" width="17" height="17" rx="5" stroke="currentColor" stroke-width="1.6"/>
+                <path d="M3.5 9h17M8 3v3M16 3v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                <circle cx="12" cy="14.5" r="2.1" fill="currentColor"/>
+            </svg>
+            <span>Oggi</span>
+        </button>
+        <button class="tab-btn" id="tabBtnWardrobe" onclick="switchTab('wardrobe')">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 3.5a2 2 0 0 1 2 2 2 2 0 0 0 2 2h.3a2 2 0 0 1 1.9 1.4l2 6.4a1.6 1.6 0 0 1-1.5 2.1H5.3a1.6 1.6 0 0 1-1.5-2.1l2-6.4A2 2 0 0 1 7.7 7.5H8a2 2 0 0 0 2-2 2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                <path d="M9 8a3 3 0 0 0 6 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+            <span>Armadio</span>
+        </button>
+    </nav>
+</div>
+
+<!-- MONTH MODAL -->
+<div class="sheet-modal" id="monthModal">
+    <div class="sheet">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-header">
+            <button class="cal-arrow" onclick="navigateMonth(-1)" aria-label="Mese precedente"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M15 5 8 12l7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <span id="monthModalLabel"></span>
+            <button class="cal-arrow" onclick="navigateMonth(1)" aria-label="Mese successivo"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+        <div class="month-weekdays"><span>L</span><span>M</span><span>M</span><span>G</span><span>V</span><span>S</span><span>D</span></div>
+        <div class="month-grid" id="monthGrid"></div>
+        <button class="sheet-close" onclick="closeMonthView()">Chiudi</button>
+    </div>
+</div>
+
+<!-- LIGHTBOX (anteprima foto ingrandita) -->
+<div class="lightbox-modal" id="imagePreviewModal" onclick="if(event.target===this) closeImagePreview()">
+    <button class="lightbox-close" onclick="closeImagePreview()" aria-label="Chiudi">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 6l12 12M18 6 6 18" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+    <img id="previewImg" alt="">
+    <div class="lightbox-caption">
+        <strong id="previewName"></strong>
+        <span id="previewCategory"></span>
+    </div>
+</div>
+
+<!-- ITEM DETAIL MODAL -->
+<div class="sheet-modal" id="itemDetailModal">
+    <div class="sheet">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-header">
+            <h3>Dettagli capo</h3>
+            <button class="cal-arrow" onclick="closeItemDetail()">✕</button>
+        </div>
+        <div class="item-detail-preview"><img id="itemDetailImg" alt=""></div>
+        <label class="field-label">Nome</label>
+        <input class="text-input" id="itemDetailName" maxlength="40">
+
+        <label class="field-label">Colore</label>
+        <div class="color-swatch-row" id="colorSwatchRow"></div>
+
+        <label class="field-label">Stagione</label>
+        <div class="category-chips" id="seasonChips" style="margin-bottom:16px;"></div>
+
+        <label class="field-label">Tag</label>
+        <div class="tag-input-row">
+            <input class="text-input" id="tagInput" placeholder="Aggiungi un tag e premi Invio" maxlength="20" style="margin-bottom:0;" onkeydown="if(event.key==='Enter'){event.preventDefault(); addTagToItemDetail();}">
+            <button class="btn-outline" type="button" onclick="addTagToItemDetail()" style="flex:0 0 auto; padding:12px 16px;">+</button>
+        </div>
+        <div class="tag-chip-row" id="tagChipRow"></div>
+
+        <div class="detail-actions">
+            <button class="btn-ghost-outline" id="itemDetailFavBtn" onclick="toggleItemDetailFav()">☆ Preferito</button>
+            <button class="btn-ghost-outline" id="itemDetailLaundryBtn" onclick="toggleItemDetailLaundry()">🧺 In lavanderia</button>
+        </div>
+        <button class="btn-danger-outline" style="width:100%; margin-bottom:10px;" onclick="deleteItemDetail()">🗑 Elimina capo</button>
+        <button class="btn-primary-full" onclick="saveItemDetail()">Salva modifiche</button>
+    </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="sheet-modal" id="settingsModal">
+    <div class="sheet">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-header">
+            <h3>Impostazioni</h3>
+            <button class="cal-arrow" onclick="closeSettings()">✕</button>
+        </div>
+        <div class="settings-stats">
+            <div class="stat-box"><span class="n" id="statItems">0</span><span class="l">Capi</span></div>
+            <div class="stat-box"><span class="n" id="statOutfits">0</span><span class="l">Outfit</span></div>
+            <div class="stat-box"><span class="n" id="statFavs">0</span><span class="l">Preferiti</span></div>
+        </div>
+        <div class="settings-row" style="flex-direction:column; align-items:stretch; gap:10px;">
+            <div class="settings-row-text"><strong>Aspetto</strong><span>"Auto" segue il tema del dispositivo</span></div>
+            <div class="category-chips" id="themeChipRow" style="margin-bottom:0;">
+                <div class="chip" data-mode="auto" onclick="setThemeMode('auto')">Auto</div>
+                <div class="chip" data-mode="light" onclick="setThemeMode('light')">☀️ Chiaro</div>
+                <div class="chip" data-mode="dark" onclick="setThemeMode('dark')">🌙 Scuro</div>
+            </div>
+        </div>
+        <div class="settings-row" id="installRow" style="display:none;">
+            <div class="settings-row-text"><strong>Installa l'app</strong><span>Aggiungi My Daily Closet alla schermata home</span></div>
+            <button class="icon-btn" onclick="promptInstallApp()" aria-label="Installa l'app">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 4v11m0 0-3.5-3.5M12 15l3.5-3.5M5 19h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+        </div>
+        <div class="settings-row">
+            <div class="settings-row-text"><strong>Meteo automatico</strong><span>Usa la posizione per suggerire capi adatti. Le coordinate sono inviate solo a Open-Meteo, nessun altro dato lascia il dispositivo.</span></div>
+            <button class="toggle-pill" id="weatherToggle" onclick="toggleWeatherSetting()" aria-label="Attiva meteo automatico"><span class="dot"></span></button>
+        </div>
+        <div class="settings-row">
+            <div class="settings-row-text"><strong>Statistiche d'uso</strong><span>Capi più indossati, mai usati e per categoria</span></div>
+            <button class="icon-btn" onclick="openStats()" aria-label="Vedi statistiche">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5 19V10M12 19V5M19 19v-7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </button>
+        </div>
+        <div class="settings-row">
+            <div class="settings-row-text"><strong>Esporta backup</strong><span>Salva armadio e outfit in un file .json</span></div>
+            <button class="icon-btn" onclick="exportBackup()" aria-label="Esporta backup">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+        </div>
+        <div class="settings-row">
+            <div class="settings-row-text"><strong>Importa backup</strong><span>Ripristina da un file .json salvato prima</span></div>
+            <button class="icon-btn" onclick="document.getElementById('importBackupInput').click()" aria-label="Importa backup">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 15V3m0 0 4 4m-4-4-4 4M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <input type="file" id="importBackupInput" class="hidden-input" accept="application/json" onchange="importBackup(event)">
+        </div>
+        <div class="settings-row">
+            <div class="settings-row-text"><strong>Cancella tutti i dati</strong><span>Rimuove armadio, outfit e preferiti</span></div>
+            <button class="icon-btn" style="background:var(--danger-soft); color:var(--danger);" onclick="resetAllData()" aria-label="Cancella tutti i dati">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 7h16M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2m-9 0 1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+        </div>
+        <p style="font-size:11px; color:var(--text-3); text-align:center; margin-top:16px; line-height:1.6;">My Daily Closet salva tutto solo su questo dispositivo, nel tuo browser. Nessun dato lascia mai il tuo computer, tranne le coordinate inviate a Open-Meteo se attivi il meteo automatico.</p>
+    </div>
+</div>
+
+<!-- STATS MODAL -->
+<div class="sheet-modal" id="statsModal">
+    <div class="sheet">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-header">
+            <h3>Statistiche d'uso</h3>
+            <button class="cal-arrow" onclick="closeStats()">✕</button>
+        </div>
+        <div id="statsContent"></div>
+        <button class="sheet-close" onclick="closeStats()">Chiudi</button>
+    </div>
+</div>
+
+<!-- IMPORT -->
+<div class="import-screen" id="importScreen">
+    <div class="import-header">
+        <button class="back-btn" onclick="closeImport()" aria-label="Indietro">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M15 5 8 12l7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2>Aggiungi capo</h2>
+        <div style="width:32px;"></div>
+    </div>
+    <div class="import-content">
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-placeholder" id="uploadPlaceholder">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 8a2 2 0 0 1 2-2h1.2l.9-1.5A1.6 1.6 0 0 1 9.5 3.7h5a1.6 1.6 0 0 1 1.4.8L16.8 6H18a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="12.5" r="3.4" stroke="currentColor" stroke-width="1.5"/></svg>
+                <p>Scatta una foto, scegli dalla libreria<br>o trascina un'immagine qui</p>
+            </div>
+            <img id="uploadedImage" style="display:none;">
+        </div>
+        <div class="upload-buttons">
+            <button class="btn-outline" onclick="openCamera()">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 8a2 2 0 0 1 2-2h1.2l.9-1.5A1.6 1.6 0 0 1 9.5 3.7h5a1.6 1.6 0 0 1 1.4.8L16.8 6H18a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="12.5" r="3.2" stroke="currentColor" stroke-width="1.5"/></svg>
+                Scatta foto
+            </button>
+            <button class="btn-outline" onclick="document.getElementById('fileInput').click()">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3.5" y="4.5" width="17" height="15" rx="2" stroke="currentColor" stroke-width="1.5"/><circle cx="8.5" cy="9.5" r="1.5" stroke="currentColor" stroke-width="1.5"/><path d="m5 17 4.5-4.5a1.5 1.5 0 0 1 2 0L15 16m2-2 .9-.9a1.5 1.5 0 0 1 2 0l1.1 1.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Libreria
+            </button>
+        </div>
+        <input type="file" class="hidden-input" id="fileInput" accept="image/*" onchange="handleFileSelect(event)">
+
+        <label class="field-label">Nome (facoltativo)</label>
+        <input class="text-input" id="importNameInput" placeholder="Es. Camicia bianca oversize" maxlength="40">
+
+        <div class="category-select">
+            <label class="field-label">Categoria</label>
+            <div class="category-chips" id="categoryChips"></div>
+        </div>
+
+        <div class="processing-indicator" id="processingIndicator">
+            <div class="spinner"></div>
+            <p style="font-weight:600; font-size:13.5px;">Rimozione sfondo in corso...</p>
+            <p style="font-size:12px; color:var(--text-3); margin-top:6px;">Sto isolando il capo dallo sfondo della foto</p>
+        </div>
+
+        <button class="btn-primary-full" id="saveItemBtn" onclick="saveClothingItem()" disabled>Aggiungi all'armadio</button>
+    </div>
+</div>
+
+<!-- CAMERA -->
+<div class="camera-modal" id="cameraModal">
+    <div class="camera-content">
+        <video id="cameraVideo" autoplay playsinline muted></video>
+        <canvas id="cameraCanvas" style="display:none;"></canvas>
+        <div class="camera-error" id="cameraError">
+            <p>Impossibile accedere alla fotocamera.</p>
+            <p style="font-size:13px; opacity:0.8; margin-top:8px;">La fotocamera richiede una connessione sicura (https o localhost): se hai aperto il file direttamente, usa "Libreria" oppure avvia l'app da un piccolo server locale.</p>
+        </div>
+        <div class="camera-controls">
+            <button class="cam-btn cam-cancel" onclick="closeCameraModal()">Annulla</button>
+            <button class="cam-btn cam-shoot" onclick="capturePhoto()" aria-label="Scatta"></button>
+            <button class="cam-btn cam-switch" onclick="switchCamera()" aria-label="Cambia fotocamera">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 12a8 8 0 0 1 14-5.2M20 12a8 8 0 0 1-14 5.2" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M18 3v4h-4M6 21v-4h4" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== DATA ====================
+const CATEGORIES = [
+    { id: 'tops', name: 'Top', icon: '👚' },
+    { id: 'tshirts', name: 'T-Shirt', icon: '👕' },
+    { id: 'skirts', name: 'Gonne', icon: '👗' },
+    { id: 'pants', name: 'Pantaloni', icon: '👖' },
+    { id: 'jeans', name: 'Jeans', icon: '👖' },
+    { id: 'dresses', name: 'Vestiti', icon: '👗' },
+    { id: 'jackets', name: 'Giacche', icon: '🧥' },
+    { id: 'sweaters', name: 'Maglioni', icon: '🧶' },
+    { id: 'shoes', name: 'Scarpe', icon: '👠' },
+    { id: 'sneakers', name: 'Sneakers', icon: '👟' },
+    { id: 'boots', name: 'Stivali', icon: '🥾' },
+    { id: 'swimwear', name: 'Costumi', icon: '👙' },
+    { id: 'underwear', name: 'Intimo', icon: '🩲' },
+    { id: 'leggings', name: 'Leggings', icon: '🩳' },
+    { id: 'shorts', name: 'Shorts', icon: '🩳' },
+    { id: 'accessories', name: 'Accessori', icon: '👛' },
+    { id: 'bags', name: 'Borse', icon: '👜' },
+    { id: 'hats', name: 'Cappelli', icon: '👒' }
+];
+
+// Ordine con cui i capi selezionati compaiono nella lista "Outfit di oggi"
+// (dalla testa ai piedi, per leggerla come si indosserebbe davvero).
+const CATEGORY_ORDER = ['hats','accessories','jackets','sweaters','tops','tshirts','dresses',
+                         'skirts','pants','jeans','leggings','shorts','swimwear','underwear',
+                         'boots','shoes','sneakers','bags'];
+
+const WEEKDAY_SHORT = ['Dom','Lun','Mar','Mer','Gio','Ven','Sab'];
+const MONTHS_IT = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+
+const COLOR_PALETTE = [
+    { id:'nero', name:'Nero', hex:'#2B2530' },
+    { id:'bianco', name:'Bianco', hex:'#FFFFFF' },
+    { id:'grigio', name:'Grigio', hex:'#9B96A0' },
+    { id:'beige', name:'Beige', hex:'#DCC7A8' },
+    { id:'marrone', name:'Marrone', hex:'#8A5A3B' },
+    { id:'rosso', name:'Rosso', hex:'#D64545' },
+    { id:'arancione', name:'Arancione', hex:'#E38B3C' },
+    { id:'giallo', name:'Giallo', hex:'#EACB3E' },
+    { id:'verde', name:'Verde', hex:'#5E9B6B' },
+    { id:'blu', name:'Blu', hex:'#3E5FA3' },
+    { id:'azzurro', name:'Azzurro', hex:'#7EB6D9' },
+    { id:'viola', name:'Viola', hex:'#8E6BB0' },
+    { id:'rosa', name:'Rosa', hex:'#F293AC' },
+    { id:'multicolore', name:'Multicolore', hex:'conic-gradient(#F293AC,#EACB3E,#5E9B6B,#3E5FA3,#8E6BB0,#F293AC)' }
+];
+const SEASONS = [
+    { id:'primavera', name:'Primavera', icon:'🌸' },
+    { id:'estate', name:'Estate', icon:'☀️' },
+    { id:'autunno', name:'Autunno', icon:'🍂' },
+    { id:'inverno', name:'Inverno', icon:'❄️' }
+];
+function applyItemDefaults(item){
+    if (!Array.isArray(item.tags)) item.tags = [];
+    if (item.color === undefined) item.color = null;
+    if (!Array.isArray(item.seasons)) item.seasons = [];
+    if (item.inLaundry === undefined) item.inLaundry = false;
+    return item;
+}
+
+let state = {
+    selectedDate: new Date(),
+    currentWeekStart: getWeekStart(new Date()),
+    monthViewDate: new Date(),
+    selectedCategory: null,
+    selectedItems: {},
+    wardrobe: [],
+    outfits: {},
+    outfitOrders: {},
+    outfitOrder: [],
+    currentImage: null,
+    selectedImportCategory: null,
+    searchQuery: '',
+    favOnly: false,
+    colorFilter: null,
+    seasonFilter: null,
+    tagFilter: null,
+    activeItemDetailId: null,
+    detailSeasons: [],
+    detailTags: [],
+    weatherEnabled: false,
+    weatherCoords: null,
+    weatherCache: {}
+};
+
+let cameraStream = null;
+let currentFacingMode = 'environment';
+
+// ==================== INDEXEDDB LAYER ====================
+const DB_NAME = 'myDailyClosetDB';
+const DB_VERSION = 2;
+let dbPromise = null;
+
+function dbOpen(){
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise((resolve, reject) => {
+        if (!window.indexedDB){
+            reject(new Error('IndexedDB non disponibile in questo browser'));
+            return;
+        }
+        try {
+            const req = indexedDB.open(DB_NAME, DB_VERSION);
+            req.onupgradeneeded = (e) => {
+                const db = req.result;
+                const tx = req.transaction;
+                if (!db.objectStoreNames.contains('wardrobe')) db.createObjectStore('wardrobe', { keyPath:'id' });
+                if (!db.objectStoreNames.contains('outfits')) db.createObjectStore('outfits', { keyPath:'date' });
+                if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath:'key' });
+                if (e.oldVersion < 2 && tx){
+                    const store = tx.objectStore('wardrobe');
+                    store.openCursor().onsuccess = (ev) => {
+                        const cursor = ev.target.result;
+                        if (!cursor) return;
+                        const item = cursor.value;
+                        const before = JSON.stringify(item);
+                        applyItemDefaults(item);
+                        if (JSON.stringify(item) !== before) cursor.update(item);
+                        cursor.continue();
+                    };
+                }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+            req.onblocked = () => reject(new Error('Database bloccato: chiudi altre schede con questa app aperta'));
+        } catch(err){
+            reject(err);
+        }
+    });
+    return dbPromise;
+}
+async function dbGetAll(storeName){
+    const db = await dbOpen();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+    });
+}
+async function dbPut(storeName, value){
+    const db = await dbOpen();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).put(value);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+    });
+}
+async function dbDelete(storeName, key){
+    const db = await dbOpen();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).delete(key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+    });
+}
+async function dbClear(storeName){
+    const db = await dbOpen();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+    });
+}
+async function dbGetMeta(key, fallback){
+    const all = await dbGetAll('meta');
+    const found = all.find(m => m.key === key);
+    return found ? found.value : fallback;
+}
+async function dbSetMeta(key, value){ return dbPut('meta', { key, value }); }
+
+// ==================== DATE HELPERS ====================
+function formatDateKey(date){
+    const y = date.getFullYear();
+    const m = String(date.getMonth()+1).padStart(2,'0');
+    const d = String(date.getDate()).padStart(2,'0');
+    return `${y}-${m}-${d}`;
+}
+function isSameDay(a,b){ return formatDateKey(a) === formatDateKey(b); }
+function getWeekStart(date){
+    const d = new Date(date);
+    d.setHours(0,0,0,0);
+    const day = d.getDay();
+    const diff = day === 0 ? -6 : 1 - day;
+    d.setDate(d.getDate() + diff);
+    return d;
+}
+
+// ==================== INIT ====================
+async function init(){
+    await loadData();
+    initCalendar();
+    renderCategories();
+    renderCategoryChips();
+
+    try {
+        const onboarded = await dbGetMeta('onboardingCompleted', false);
+        if (onboarded) document.getElementById('onboardingScreen').classList.add('hidden');
+        state.weatherEnabled = await dbGetMeta('weatherEnabled', false);
+        state.weatherCoords = await dbGetMeta('weatherLocation', null);
+        document.getElementById('weatherToggle').classList.toggle('on', state.weatherEnabled);
+        state.themeMode = await dbGetMeta('themeMode', 'auto');
+        applyTheme(state.themeMode);
+    } catch(err){
+        console.error('Impossibile leggere le preferenze salvate', err);
+        document.getElementById('onboardingScreen').classList.add('hidden');
+        showToast('Salvataggio locale non disponibile: le modifiche non verranno ricordate');
+    }
+
+    loadOutfitForDate(state.selectedDate);
+    document.addEventListener('keydown', handleGlobalKeydown);
+    setupDragAndDrop();
+    setupInstallPrompt();
+    if (window.matchMedia){
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+            if ((state.themeMode||'auto') === 'auto') applyTheme('auto');
+        });
+    }
+}
+
+// ==================== DARK MODE ====================
+function applyTheme(mode){
+    const root = document.documentElement;
+    if (mode === 'light' || mode === 'dark') root.setAttribute('data-theme', mode);
+    else root.removeAttribute('data-theme');
+    const isDark = mode === 'dark' || (mode !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    const meta = document.getElementById('themeColorMeta');
+    if (meta) meta.setAttribute('content', isDark ? '#1E1420' : '#FDF4F7');
+    document.querySelectorAll('#themeChipRow .chip').forEach(el => el.classList.toggle('selected', el.dataset.mode === mode));
+}
+async function setThemeMode(mode){
+    state.themeMode = mode;
+    await dbSetMeta('themeMode', mode);
+    applyTheme(mode);
+}
+
+// ==================== TAB BAR (mobile) ====================
+function switchTab(tab){
+    const today = document.getElementById('tabPanelToday');
+    const wardrobe = document.getElementById('tabPanelWardrobe');
+    const btnToday = document.getElementById('tabBtnToday');
+    const btnWardrobe = document.getElementById('tabBtnWardrobe');
+    const showToday = tab === 'today';
+    today.classList.toggle('tab-hidden', !showToday);
+    wardrobe.classList.toggle('tab-hidden', showToday);
+    btnToday.classList.toggle('active', showToday);
+    btnWardrobe.classList.toggle('active', !showToday);
+    window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+}
+
+function handleGlobalKeydown(e){
+    if (e.key === 'Escape'){
+        closeMonthView(); closeItemDetail(); closeSettings(); closeImagePreview();
+        if (document.getElementById('cameraModal').classList.contains('active')) closeCameraModal();
+        else if (document.getElementById('importScreen').classList.contains('active')) closeImport();
+    }
+    if (document.getElementById('monthModal').classList.contains('active')){
+        if (e.key === 'ArrowLeft') navigateMonth(-1);
+        if (e.key === 'ArrowRight') navigateMonth(1);
+    }
+}
+
+async function loadData(){
+    try {
+        state.wardrobe = (await dbGetAll('wardrobe')).map(applyItemDefaults);
+        const outfitRows = await dbGetAll('outfits');
+        state.outfits = {};
+        state.outfitOrders = {};
+        outfitRows.forEach(row => {
+            state.outfits[row.date] = row.items;
+            if (Array.isArray(row.order)) state.outfitOrders[row.date] = row.order;
+        });
+    } catch(e){
+        console.error('Errore caricamento dati', e);
+        showToast('Errore nel caricamento dei dati salvati');
+    }
+}
+function refreshWardrobeCount(){
+    document.getElementById('wardrobeCount').textContent = `${state.wardrobe.length} cap${state.wardrobe.length===1?'o':'i'}`;
+}
+
+// ==================== ONBOARDING ====================
+async function completeOnboarding(){
+    await dbSetMeta('onboardingCompleted', true);
+    document.getElementById('onboardingScreen').classList.add('hidden');
+}
+
+// ==================== CALENDAR ====================
+function initCalendar(){
+    const el = document.getElementById('calendarWeek');
+    const today = new Date();
+    let html = '';
+    for (let i=0;i<7;i++){
+        const date = new Date(state.currentWeekStart);
+        date.setDate(date.getDate()+i);
+        const dateStr = formatDateKey(date);
+        const hasOutfit = !!state.outfits[dateStr];
+        const isSelected = isSameDay(date, state.selectedDate);
+        const isToday = isSameDay(date, today);
+        html += `
+            <div class="cal-day ${isSelected?'active':''} ${hasOutfit?'has-outfit':''} ${isToday?'today':''}" onclick="selectWeekDay(${i})">
+                <span class="num">${date.getDate()}</span>
+                <span class="lbl">${WEEKDAY_SHORT[date.getDay()]}</span>
+                <span class="dot"></span>
+            </div>`;
+    }
+    el.innerHTML = html;
+    updateCalendarLabel();
+}
+function updateCalendarLabel(){
+    const label = document.getElementById('calendarLabel');
+    const start = state.currentWeekStart;
+    const end = new Date(start); end.setDate(end.getDate()+6);
+    label.textContent = start.getMonth() === end.getMonth()
+        ? `${MONTHS_IT[start.getMonth()]} ${start.getFullYear()}`
+        : `${MONTHS_IT[start.getMonth()]} - ${MONTHS_IT[end.getMonth()]}`;
+}
+function navigateWeek(dir){
+    state.currentWeekStart.setDate(state.currentWeekStart.getDate() + dir*7);
+    initCalendar();
+}
+function selectWeekDay(index){
+    const date = new Date(state.currentWeekStart);
+    date.setDate(date.getDate()+index);
+    state.selectedDate = date;
+    initCalendar();
+    loadOutfitForDate(date);
+}
+function goToToday(){
+    const today = new Date();
+    state.selectedDate = today;
+    state.currentWeekStart = getWeekStart(today);
+    initCalendar();
+    loadOutfitForDate(today);
+}
+
+// ==================== MONTH MODAL ====================
+function openMonthView(){
+    state.monthViewDate = new Date(state.selectedDate);
+    renderMonthGrid();
+    document.getElementById('monthModal').classList.add('active');
+}
+function closeMonthView(){ document.getElementById('monthModal').classList.remove('active'); }
+function navigateMonth(dir){
+    state.monthViewDate.setMonth(state.monthViewDate.getMonth()+dir);
+    renderMonthGrid();
+}
+function renderMonthGrid(){
+    const y = state.monthViewDate.getFullYear();
+    const m = state.monthViewDate.getMonth();
+    document.getElementById('monthModalLabel').textContent = `${MONTHS_IT[m]} ${y}`;
+    const firstOfMonth = new Date(y,m,1);
+    const startOffset = firstOfMonth.getDay() === 0 ? 6 : firstOfMonth.getDay()-1;
+    const daysInMonth = new Date(y,m+1,0).getDate();
+    const today = new Date();
+    let html = '';
+    for (let i=0;i<startOffset;i++) html += `<div class="month-day empty"></div>`;
+    for (let d=1; d<=daysInMonth; d++){
+        const date = new Date(y,m,d);
+        const dateStr = formatDateKey(date);
+        const hasOutfit = !!state.outfits[dateStr];
+        const isSelected = isSameDay(date, state.selectedDate);
+        const isToday = isSameDay(date, today);
+        html += `
+            <div class="month-day ${isSelected?'selected':''} ${isToday?'today':''}" onclick="selectDayFromMonth(${y},${m},${d})">
+                <span>${d}</span>${hasOutfit?'<span class="dot"></span>':''}
+            </div>`;
+    }
+    document.getElementById('monthGrid').innerHTML = html;
+}
+function selectDayFromMonth(y,m,d){
+    const date = new Date(y,m,d);
+    state.selectedDate = date;
+    state.currentWeekStart = getWeekStart(date);
+    closeMonthView();
+    initCalendar();
+    loadOutfitForDate(date);
+}
+
+// ==================== OUTFIT <-> DATE ====================
+function loadOutfitForDate(date){
+    const dateKey = formatDateKey(date);
+    const outfit = state.outfits[dateKey];
+    updateAvatarDateLabel(date);
+    state.selectedItems = outfit ? { ...outfit } : {};
+    state.outfitOrder = Array.isArray(state.outfitOrders[dateKey]) ? [...state.outfitOrders[dateKey]] : [];
+    renderOutfitList();
+    refreshWardrobeView();
+    refreshWeatherWidget();
+}
+function updateAvatarDateLabel(date){
+    const today = new Date();
+    const label = document.getElementById('avatarDateLabel');
+    label.textContent = isSameDay(date, today) ? 'Outfit di oggi' : `Outfit del ${date.getDate()} ${MONTHS_IT[date.getMonth()]}`;
+}
+async function saveOutfit(){
+    if (Object.keys(state.selectedItems).length === 0){
+        showToast('Seleziona almeno un capo prima di salvare!');
+        return;
+    }
+    const dateKey = formatDateKey(state.selectedDate);
+    state.outfits[dateKey] = { ...state.selectedItems };
+    state.outfitOrders[dateKey] = [...state.outfitOrder];
+    await dbPut('outfits', { date: dateKey, items: state.outfits[dateKey], order: state.outfitOrders[dateKey] });
+    initCalendar();
+    showToast('Outfit salvato');
+}
+function clearOutfitSelection(){
+    state.selectedItems = {};
+    renderOutfitList();
+    refreshWardrobeView();
+    showToast('Outfit svuotato');
+}
+
+// ==================== CATEGORIES & FILTERS ====================
+function matchesFilters(item){
+    if (state.favOnly && !item.favorite) return false;
+    if (state.colorFilter && item.color !== state.colorFilter) return false;
+    if (state.seasonFilter && !(item.seasons||[]).includes(state.seasonFilter)) return false;
+    if (state.tagFilter && !(item.tags||[]).includes(state.tagFilter)) return false;
+    if (state.searchQuery){
+        const q = state.searchQuery.toLowerCase();
+        if (!item.name.toLowerCase().includes(q)) return false;
+    }
+    return true;
+}
+function renderCategories(){
+    const grid = document.getElementById('categoriesGrid');
+    const counts = {};
+    state.wardrobe.forEach(i => counts[i.category] = (counts[i.category]||0)+1);
+    let html = '';
+    CATEGORIES.forEach(cat => {
+        const count = counts[cat.id] || 0;
+        const isSelected = state.selectedCategory === cat.id;
+        html += `
+            <div class="cat-card ${isSelected?'selected':''}" onclick="selectCategory('${cat.id}')">
+                <div class="cat-icon">${cat.icon}</div>
+                <div class="cat-name">${cat.name}</div>
+                <div class="cat-count">${count}</div>
+            </div>`;
+    });
+    grid.innerHTML = html;
+    refreshWardrobeCount();
+    renderColorFilterRow();
+    renderSeasonFilterRow();
+    renderTagFilterRow();
+}
+function renderColorFilterRow(){
+    const row = document.getElementById('colorFilterRow');
+    const usedColors = new Set(state.wardrobe.map(i => i.color).filter(Boolean));
+    row.innerHTML = COLOR_PALETTE.filter(c => usedColors.has(c.id)).map(c => `
+        <div class="filter-chip ${state.colorFilter===c.id?'selected':''}" onclick="toggleColorFilter('${c.id}')" style="display:flex; align-items:center; gap:6px;">
+            <span style="width:12px;height:12px;border-radius:50%;background:${c.hex};border:1px solid var(--border-strong); flex:0 0 auto;"></span>${c.name}
+        </div>`).join('');
+}
+function renderSeasonFilterRow(){
+    const row = document.getElementById('seasonFilterRow');
+    row.innerHTML = SEASONS.map(s => `
+        <div class="filter-chip ${state.seasonFilter===s.id?'selected':''}" onclick="toggleSeasonFilter('${s.id}')">${s.icon} ${s.name}</div>`).join('');
+}
+function renderTagFilterRow(){
+    const row = document.getElementById('tagFilterRow');
+    const tagSet = new Set();
+    state.wardrobe.forEach(i => (i.tags||[]).forEach(t => tagSet.add(t)));
+    const tags = Array.from(tagSet).sort();
+    row.classList.toggle('hidden', tags.length === 0);
+    row.innerHTML = tags.map(t => `
+        <div class="filter-chip ${state.tagFilter===t?'selected':''}" onclick="toggleTagFilter('${t.replace(/'/g,"\\'")}')">#${t}</div>`).join('');
+}
+function toggleColorFilter(colorId){
+    state.colorFilter = state.colorFilter === colorId ? null : colorId;
+    renderColorFilterRow();
+    refreshWardrobeView();
+}
+function toggleSeasonFilter(seasonId){
+    state.seasonFilter = state.seasonFilter === seasonId ? null : seasonId;
+    renderSeasonFilterRow();
+    refreshWardrobeView();
+}
+function toggleTagFilter(tag){
+    state.tagFilter = state.tagFilter === tag ? null : tag;
+    renderTagFilterRow();
+    refreshWardrobeView();
+}
+function renderCategoryChips(){
+    const container = document.getElementById('categoryChips');
+    let html = '';
+    CATEGORIES.forEach(cat => {
+        html += `<div class="chip" onclick="selectImportCategory('${cat.id}', this)">${cat.icon} ${cat.name}</div>`;
+    });
+    container.innerHTML = html;
+}
+function toggleFavFilter(){
+    state.favOnly = !state.favOnly;
+    document.getElementById('favChip').classList.toggle('selected', state.favOnly);
+    refreshWardrobeView();
+}
+function onSearchInput(value){
+    state.searchQuery = value.trim();
+    refreshWardrobeView();
+}
+function hasActiveFilters(){
+    return !!(state.searchQuery || state.favOnly || state.colorFilter || state.seasonFilter || state.tagFilter);
+}
+// Ricerca/filtri devono restare utilizzabili anche prima di aprire una categoria,
+// altrimenti sembrano "non funzionare" perché la griglia resta nascosta.
+function refreshWardrobeView(){
+    if (state.selectedCategory){ selectCategory(state.selectedCategory); return; }
+    if (hasActiveFilters()){ renderSearchResults(); return; }
+    document.getElementById('itemsContainer').classList.add('hidden');
+}
+function buildItemThumbHTML(item){
+    const isSelected = state.selectedItems[item.category] === item.id;
+    return `
+        <div class="item-thumb ${isSelected?'selected':''}" onclick="selectItem('${item.category}','${item.id}')">
+            <img src="${item.segmentedImage || item.image}" alt="${item.name}">
+            ${item.favorite ? '<span class="item-fav">★</span>' : ''}
+            <button class="item-info-btn" onclick="event.stopPropagation(); openItemDetail('${item.id}')" aria-label="Dettagli capo">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg>
+            </button>
+            ${item.inLaundry ? '<span class="laundry-badge">🧺 In lavanderia</span>' : `<span class="item-name-tag">${item.name}</span>`}
+        </div>`;
+}
+function selectCategory(categoryId){
+    state.selectedCategory = categoryId;
+    renderCategories();
+    const items = state.wardrobe.filter(i => i.category === categoryId).filter(matchesFilters);
+    const container = document.getElementById('itemsContainer');
+    const grid = document.getElementById('itemsGrid');
+    if (items.length === 0){
+        const totalInCat = state.wardrobe.filter(i => i.category === categoryId).length;
+        const emptyIcon = totalInCat === 0
+            ? '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9 4l3-1.5L15 4M9 4l-1 2.2L4.5 7.5A1 1 0 0 0 4 8.4V9a1 1 0 0 0 1 1h1.2M9 4v2a3 3 0 0 0 6 0V4M15 4l1 2.2 3.5 1.3a1 1 0 0 1 .5.9V9a1 1 0 0 1-1 1h-1.2M6.2 10l.6 9.3a1 1 0 0 0 1 .9h8.4a1 1 0 0 0 1-.9l.6-9.3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+            : '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.6"/><path d="m20 20-3.6-3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">
+            ${emptyIcon}
+            <p>${totalInCat===0 ? 'Nessun capo in questa categoria.<br>Aggiungine uno per iniziare.' : 'Nessun risultato con i filtri attuali.'}</p>
+        </div>`;
+        container.classList.remove('hidden');
+        return;
+    }
+    grid.innerHTML = items.map(buildItemThumbHTML).join('');
+    container.classList.remove('hidden');
+}
+function renderSearchResults(){
+    state.selectedCategory = null;
+    renderCategories();
+    const items = state.wardrobe.filter(matchesFilters);
+    const container = document.getElementById('itemsContainer');
+    const grid = document.getElementById('itemsGrid');
+    if (items.length === 0){
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.6"/><path d="m20 20-3.6-3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <p>Nessun risultato in tutto l'armadio con questi filtri.</p>
+        </div>`;
+        container.classList.remove('hidden');
+        return;
+    }
+    grid.innerHTML = items.map(buildItemThumbHTML).join('');
+    container.classList.remove('hidden');
+}
+function selectItem(category, itemId){
+    const item = state.wardrobe.find(i => i.id === itemId);
+    if (item && item.inLaundry && state.selectedItems[category] !== itemId){
+        showToast('Questo capo è in lavanderia: non puoi usarlo nell\'outfit');
+        return;
+    }
+    if (state.selectedItems[category] === itemId) delete state.selectedItems[category];
+    else state.selectedItems[category] = itemId;
+    refreshWardrobeView();
+    renderOutfitList();
+}
+
+// ==================== ITEM DETAIL (rinomina / colore / stagione / tag / lavanderia / elimina) ====================
+function openItemDetail(itemId){
+    const item = state.wardrobe.find(i => i.id === itemId);
+    if (!item) return;
+    state.activeItemDetailId = itemId;
+    state.detailSeasons = [...(item.seasons||[])];
+    state.detailTags = [...(item.tags||[])];
+    document.getElementById('itemDetailImg').src = item.segmentedImage || item.image;
+    document.getElementById('itemDetailName').value = item.name;
+    const favBtn = document.getElementById('itemDetailFavBtn');
+    favBtn.textContent = item.favorite ? '★ Preferito' : '☆ Preferito';
+    favBtn.classList.toggle('active-toggle', !!item.favorite);
+    const laundryBtn = document.getElementById('itemDetailLaundryBtn');
+    laundryBtn.textContent = item.inLaundry ? '🧺 In lavanderia' : '🧺 In lavanderia?';
+    laundryBtn.classList.toggle('active-toggle', !!item.inLaundry);
+    renderColorSwatchRow(item.color);
+    renderSeasonChipsInDetail();
+    renderTagChipsInDetail();
+    document.getElementById('tagInput').value = '';
+    document.getElementById('itemDetailModal').classList.add('active');
+}
+function closeItemDetail(){
+    document.getElementById('itemDetailModal').classList.remove('active');
+    state.activeItemDetailId = null;
+}
+function toggleItemDetailFav(){
+    const item = state.wardrobe.find(i => i.id === state.activeItemDetailId);
+    if (!item) return;
+    item.favorite = !item.favorite;
+    document.getElementById('itemDetailFavBtn').textContent = item.favorite ? '★ Preferito' : '☆ Preferito';
+    document.getElementById('itemDetailFavBtn').classList.toggle('active-toggle', !!item.favorite);
+}
+function toggleItemDetailLaundry(){
+    const item = state.wardrobe.find(i => i.id === state.activeItemDetailId);
+    if (!item) return;
+    item.inLaundry = !item.inLaundry;
+    const laundryBtn = document.getElementById('itemDetailLaundryBtn');
+    laundryBtn.textContent = item.inLaundry ? '🧺 In lavanderia' : '🧺 In lavanderia?';
+    laundryBtn.classList.toggle('active-toggle', !!item.inLaundry);
+}
+function renderColorSwatchRow(selectedColor){
+    const row = document.getElementById('colorSwatchRow');
+    row.innerHTML = COLOR_PALETTE.map(c => `
+        <div class="color-swatch ${selectedColor===c.id?'selected':''}" style="background:${c.hex};" onclick="selectItemDetailColor('${c.id}')" title="${c.name}" aria-label="${c.name}">
+            ${selectedColor===c.id?'<span class="check">✓</span>':''}
+        </div>`).join('');
+}
+function selectItemDetailColor(colorId){
+    const item = state.wardrobe.find(i => i.id === state.activeItemDetailId);
+    if (!item) return;
+    item.color = item.color === colorId ? null : colorId;
+    renderColorSwatchRow(item.color);
+}
+function renderSeasonChipsInDetail(){
+    const row = document.getElementById('seasonChips');
+    row.innerHTML = SEASONS.map(s => `
+        <div class="chip ${state.detailSeasons.includes(s.id)?'selected':''}" onclick="toggleItemDetailSeason('${s.id}')">${s.icon} ${s.name}</div>`).join('');
+}
+function toggleItemDetailSeason(seasonId){
+    const idx = state.detailSeasons.indexOf(seasonId);
+    if (idx === -1) state.detailSeasons.push(seasonId); else state.detailSeasons.splice(idx, 1);
+    renderSeasonChipsInDetail();
+}
+function renderTagChipsInDetail(){
+    const row = document.getElementById('tagChipRow');
+    row.innerHTML = state.detailTags.map(t => `
+        <div class="tag-chip">#${t}<button type="button" onclick="removeItemDetailTag('${t.replace(/'/g,"\\'")}')" aria-label="Rimuovi tag">✕</button></div>`).join('');
+}
+function addTagToItemDetail(){
+    const input = document.getElementById('tagInput');
+    const value = input.value.trim().toLowerCase().replace(/\s+/g,'-');
+    if (!value) return;
+    if (!state.detailTags.includes(value)) state.detailTags.push(value);
+    input.value = '';
+    renderTagChipsInDetail();
+}
+function removeItemDetailTag(tag){
+    state.detailTags = state.detailTags.filter(t => t !== tag);
+    renderTagChipsInDetail();
+}
+async function saveItemDetail(){
+    const item = state.wardrobe.find(i => i.id === state.activeItemDetailId);
+    if (!item) return;
+    const newName = document.getElementById('itemDetailName').value.trim();
+    item.name = newName || item.name;
+    item.seasons = [...state.detailSeasons];
+    item.tags = [...state.detailTags];
+    await dbPut('wardrobe', item);
+    closeItemDetail();
+    renderCategories();
+    refreshWardrobeView();
+    showToast('Capo aggiornato');
+}
+async function deleteItemDetail(){
+    const itemId = state.activeItemDetailId;
+    if (!itemId) return;
+    state.wardrobe = state.wardrobe.filter(i => i.id !== itemId);
+    Object.keys(state.selectedItems).forEach(cat => { if (state.selectedItems[cat] === itemId) delete state.selectedItems[cat]; });
+    await dbDelete('wardrobe', itemId);
+    closeItemDetail();
+    renderCategories();
+    refreshWardrobeView();
+    renderOutfitList();
+    showToast('Capo rimosso');
+}
+
+// ==================== OUTFIT DEL GIORNO (lista) ====================
+// Niente più composizione fotografica su una figura: i capi scelti per il
+// giorno vengono elencati come una lista, con miniatura cliccabile per
+// ingrandire la foto e vedere il nome dato al capo al salvataggio.
+function syncOutfitOrder(){
+    const present = new Set(Object.keys(state.selectedItems));
+    let order = (state.outfitOrder||[]).filter(cat => present.has(cat));
+    const missing = CATEGORY_ORDER.filter(cat => present.has(cat) && !order.includes(cat));
+    order = order.concat(missing);
+    Object.keys(state.selectedItems).forEach(cat => { if (!order.includes(cat)) order.push(cat); });
+    state.outfitOrder = order;
+}
+function renderOutfitList(){
+    syncOutfitOrder();
+    const rowsEl = document.getElementById('outfitListRows');
+    const entries = state.outfitOrder
+        .map(cat => ({ cat, item: state.wardrobe.find(i => i.id === state.selectedItems[cat]) }))
+        .filter(e => e.item);
+
+    document.getElementById('stageEmpty').classList.toggle('hidden', entries.length > 0);
+
+    rowsEl.innerHTML = entries.map(({ cat, item }) => {
+        const catInfo = CATEGORIES.find(c => c.id === cat);
+        const thumb = item.segmentedImage || item.image;
+        return `
+            <div class="outfit-row" data-cat="${cat}" onclick="openImagePreview('${item.id}')">
+                <div class="drag-handle" onclick="event.stopPropagation()" aria-label="Trascina per riordinare">
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="9" cy="6" r="1.4" fill="currentColor"/><circle cx="15" cy="6" r="1.4" fill="currentColor"/><circle cx="9" cy="12" r="1.4" fill="currentColor"/><circle cx="15" cy="12" r="1.4" fill="currentColor"/><circle cx="9" cy="18" r="1.4" fill="currentColor"/><circle cx="15" cy="18" r="1.4" fill="currentColor"/></svg>
+                </div>
+                <div class="outfit-row-thumb"><img src="${thumb}" alt="${item.name}"></div>
+                <div class="outfit-row-text">
+                    <span class="cat">${catInfo ? catInfo.name : cat}</span>
+                    <span class="name">${item.name}</span>
+                </div>
+                <button class="outfit-row-remove" onclick="event.stopPropagation(); removeFromOutfitList('${cat}')" aria-label="Rimuovi">
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                </button>
+            </div>`;
+    }).join('');
+    attachOutfitDragHandlers();
+}
+
+// ==================== DRAG & DROP RIORDINO OUTFIT (mouse + touch via Pointer Events) ====================
+let outfitDragState = null;
+function attachOutfitDragHandlers(){
+    document.querySelectorAll('#outfitListRows .drag-handle').forEach(handle => {
+        handle.addEventListener('pointerdown', onOutfitDragStart);
+    });
+}
+function onOutfitDragStart(e){
+    e.preventDefault();
+    const row = e.currentTarget.closest('.outfit-row');
+    if (!row) return;
+    row.classList.add('dragging');
+    outfitDragState = { row };
+    document.addEventListener('pointermove', onOutfitDragMove);
+    document.addEventListener('pointerup', onOutfitDragEnd, { once:true });
+}
+function onOutfitDragMove(e){
+    if (!outfitDragState) return;
+    const container = document.getElementById('outfitListRows');
+    const rows = Array.from(container.querySelectorAll('.outfit-row'));
+    const draggedRow = outfitDragState.row;
+    const y = e.clientY;
+    for (const r of rows){
+        if (r === draggedRow) continue;
+        const rect = r.getBoundingClientRect();
+        const mid = rect.top + rect.height/2;
+        if (y < mid){
+            container.insertBefore(draggedRow, r);
+            return;
+        }
+    }
+    container.appendChild(draggedRow);
+}
+function onOutfitDragEnd(){
+    if (!outfitDragState) return;
+    outfitDragState.row.classList.remove('dragging');
+    document.removeEventListener('pointermove', onOutfitDragMove);
+    const container = document.getElementById('outfitListRows');
+    state.outfitOrder = Array.from(container.querySelectorAll('.outfit-row')).map(r => r.dataset.cat);
+    outfitDragState = null;
+}
+function removeFromOutfitList(category){
+    delete state.selectedItems[category];
+    renderOutfitList();
+    if (state.selectedCategory === category) selectCategory(category);
+}
+
+// ==================== SORPRENDIMI (generazione smart outfit) ====================
+const OUTFIT_SLOTS = {
+    top: ['tops','tshirts','sweaters'],
+    bottom: ['pants','jeans','skirts','leggings','shorts'],
+    dress: ['dresses'],
+    shoes: ['shoes','sneakers','boots'],
+    jacket: ['jackets'],
+    accessory: ['accessories','bags','hats']
+};
+function getSeasonForDate(date){
+    const m = date.getMonth();
+    if (m===11||m===0||m===1) return 'inverno';
+    if (m>=2&&m<=4) return 'primavera';
+    if (m>=5&&m<=7) return 'estate';
+    return 'autunno';
+}
+function pickWeighted(candidates){
+    if (candidates.length === 0) return null;
+    const favs = candidates.filter(i => i.favorite);
+    const pool = (favs.length > 0 && Math.random() < 0.7) ? favs : candidates;
+    return pool[Math.floor(Math.random()*pool.length)];
+}
+function candidatesForSlot(categories, season){
+    const available = state.wardrobe.filter(i => categories.includes(i.category) && !i.inLaundry);
+    const seasonal = available.filter(i => !i.seasons || i.seasons.length===0 || i.seasons.includes(season));
+    return seasonal.length > 0 ? seasonal : available;
+}
+function comboSignature(items){
+    return Object.entries(items).sort().map(([c,id])=>`${c}:${id}`).join('|');
+}
+function wasRecentlyUsed(signature, beforeDate){
+    const cutoff = new Date(beforeDate); cutoff.setDate(cutoff.getDate()-5);
+    for (const [dateKey, items] of Object.entries(state.outfits)){
+        const d = new Date(dateKey);
+        if (d >= cutoff && d < beforeDate && comboSignature(items) === signature) return true;
+    }
+    return false;
+}
+async function generateOutfit(){
+    if (state.wardrobe.filter(i=>!i.inLaundry).length === 0){
+        showToast('Aggiungi qualche capo (non in lavanderia) prima di usare Sorprendimi');
+        return;
+    }
+    const season = getSeasonForDate(state.selectedDate);
+    const weather = await getWeatherForDate(state.selectedDate).catch(()=>null);
+    const isCold = weather && weather.tempMax !== null && weather.tempMax < 15;
+    const isRainy = weather && weather.isRainy;
+
+    let attempt = null, signature = null;
+    for (let tries=0; tries<6; tries++){
+        const combo = {};
+        const dressCandidates = candidatesForSlot(OUTFIT_SLOTS.dress, season);
+        const topCandidates = candidatesForSlot(OUTFIT_SLOTS.top, season);
+        const bottomCandidates = candidatesForSlot(OUTFIT_SLOTS.bottom, season);
+        const useDress = dressCandidates.length > 0 && (topCandidates.length===0 || bottomCandidates.length===0 || Math.random() < 0.4);
+        if (useDress){
+            const dress = pickWeighted(dressCandidates);
+            if (dress) combo.dresses = dress.id;
+        } else {
+            const top = pickWeighted(topCandidates);
+            const bottom = pickWeighted(bottomCandidates);
+            if (top) combo[top.category] = top.id;
+            if (bottom) combo[bottom.category] = bottom.id;
+        }
+        const shoes = pickWeighted(candidatesForSlot(OUTFIT_SLOTS.shoes, season));
+        if (shoes) combo[shoes.category] = shoes.id;
+        const jacketCandidates = candidatesForSlot(OUTFIT_SLOTS.jacket, season);
+        if (jacketCandidates.length > 0 && (isCold || isRainy || Math.random() < 0.3)){
+            const jacket = pickWeighted(jacketCandidates);
+            if (jacket) combo[jacket.category] = jacket.id;
+        }
+        const accessoryCandidates = candidatesForSlot(OUTFIT_SLOTS.accessory, season);
+        if (accessoryCandidates.length > 0 && Math.random() < 0.35){
+            const acc = pickWeighted(accessoryCandidates);
+            if (acc) combo[acc.category] = acc.id;
+        }
+        signature = comboSignature(combo);
+        attempt = combo;
+        if (Object.keys(combo).length === 0) break;
+        if (!wasRecentlyUsed(signature, state.selectedDate)) break;
+    }
+    if (!attempt || Object.keys(attempt).length === 0){
+        showToast('Non ho trovato abbastanza capi per comporre un outfit');
+        return;
+    }
+    state.selectedItems = attempt;
+    renderOutfitList();
+    refreshWardrobeView();
+    showToast('Outfit generato ✨');
+}
+
+// ==================== METEO (Open-Meteo, opt-in) ====================
+function weatherCodeInfo(code){
+    if (code === 0) return { icon:'☀️', label:'Sereno' };
+    if (code <= 2) return { icon:'🌤️', label:'Poco nuvoloso' };
+    if (code === 3) return { icon:'☁️', label:'Nuvoloso' };
+    if (code >= 45 && code <= 48) return { icon:'🌫️', label:'Nebbia' };
+    if (code >= 51 && code <= 67) return { icon:'🌦️', label:'Pioggia leggera' };
+    if (code >= 71 && code <= 77) return { icon:'🌨️', label:'Neve' };
+    if (code >= 80 && code <= 82) return { icon:'🌧️', label:'Rovesci' };
+    if (code >= 95) return { icon:'⛈️', label:'Temporale' };
+    return { icon:'🌡️', label:'—' };
+}
+async function toggleWeatherSetting(){
+    const willEnable = !state.weatherEnabled;
+    if (willEnable){
+        if (!navigator.geolocation){
+            showToast('Geolocalizzazione non supportata su questo browser');
+            return;
+        }
+        try {
+            const pos = await new Promise((resolve,reject) => navigator.geolocation.getCurrentPosition(resolve, reject, { timeout:10000 }));
+            state.weatherCoords = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+            await dbSetMeta('weatherLocation', state.weatherCoords);
+        } catch(err){
+            console.error('Geolocalizzazione negata/fallita', err);
+            showToast('Permesso posizione negato: il meteo resta disattivato');
+            return;
+        }
+    }
+    state.weatherEnabled = willEnable;
+    await dbSetMeta('weatherEnabled', state.weatherEnabled);
+    document.getElementById('weatherToggle').classList.toggle('on', state.weatherEnabled);
+    state.weatherCache = {};
+    refreshWeatherWidget();
+}
+async function getWeatherForDate(date){
+    if (!state.weatherEnabled || !state.weatherCoords) return null;
+    const dateKey = formatDateKey(date);
+    if (state.weatherCache[dateKey] !== undefined) return state.weatherCache[dateKey];
+    const { lat, lon } = state.weatherCoords;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=auto&past_days=7&forecast_days=16`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('Meteo non disponibile');
+    const data = await res.json();
+    const idx = (data.daily.time || []).indexOf(dateKey);
+    let result = null;
+    if (idx !== -1){
+        const code = data.daily.weathercode[idx];
+        result = {
+            tempMax: data.daily.temperature_2m_max[idx],
+            tempMin: data.daily.temperature_2m_min[idx],
+            code,
+            isRainy: (code>=51&&code<=67)||(code>=80&&code<=82)||(code>=95)
+        };
+    }
+    state.weatherCache[dateKey] = result;
+    return result;
+}
+async function refreshWeatherWidget(){
+    const widget = document.getElementById('weatherWidget');
+    if (!state.weatherEnabled || !state.weatherCoords){
+        widget.classList.add('hidden');
+        return;
+    }
+    widget.classList.remove('hidden');
+    widget.innerHTML = `<span class="w-icon">⏳</span> Meteo in caricamento...`;
+    try {
+        const weather = await getWeatherForDate(state.selectedDate);
+        if (!weather){
+            widget.innerHTML = `<span class="w-icon">📅</span> Previsioni non disponibili per questa data`;
+            return;
+        }
+        const info = weatherCodeInfo(weather.code);
+        const suggestion = weather.tempMax < 12 ? ' · valuta una giacca' : (weather.isRainy ? ' · porta un ombrello' : '');
+        widget.innerHTML = `<span class="w-icon">${info.icon}</span> <span class="w-temp">${Math.round(weather.tempMin)}°/${Math.round(weather.tempMax)}°</span> ${info.label}${suggestion}`;
+    } catch(err){
+        console.error('Errore meteo', err);
+        widget.innerHTML = `<span class="w-icon">📡</span> Meteo non disponibile (offline?)`;
+    }
+}
+
+// ==================== STATISTICHE D'USO ====================
+function computeWearCounts(){
+    const counts = {};
+    Object.values(state.outfits).forEach(items => {
+        Object.values(items).forEach(itemId => { counts[itemId] = (counts[itemId]||0)+1; });
+    });
+    return counts;
+}
+function openStats(){
+    const counts = computeWearCounts();
+    const withCounts = state.wardrobe.map(i => ({ item:i, count: counts[i.id]||0 }));
+    const topWorn = withCounts.filter(x=>x.count>0).sort((a,b)=>b.count-a.count).slice(0,5);
+    const neverWorn = withCounts.filter(x=>x.count===0);
+    const byCategory = {};
+    state.wardrobe.forEach(i => byCategory[i.category] = (byCategory[i.category]||0)+1);
+    const maxCatCount = Math.max(1, ...Object.values(byCategory));
+
+    let html = `<p class="field-label">Più indossati</p>`;
+    if (topWorn.length === 0){
+        html += `<p style="font-size:12.5px;color:var(--text-3);margin-bottom:16px;">Nessun outfit salvato ancora.</p>`;
+    } else {
+        html += topWorn.map(({item,count}) => `
+            <div class="stats-item-row">
+                <img src="${item.segmentedImage||item.image}" alt="${item.name}">
+                <span class="name">${item.name}</span>
+                <span class="count">${count}×</span>
+            </div>`).join('');
+    }
+
+    html += `<p class="field-label" style="margin-top:18px;">Per categoria</p>`;
+    html += CATEGORIES.filter(c => byCategory[c.id]).map(c => `
+        <div class="stats-bar-row">
+            <div class="stats-bar-label"><span>${c.icon} ${c.name}</span><span>${byCategory[c.id]}</span></div>
+            <div class="stats-bar-track"><div class="stats-bar-fill" style="width:${(byCategory[c.id]/maxCatCount)*100}%"></div></div>
+        </div>`).join('');
+
+    html += `<p class="field-label" style="margin-top:18px;">Mai indossati (${neverWorn.length})</p>`;
+    html += neverWorn.length === 0
+        ? `<p style="font-size:12.5px;color:var(--text-3);">Hai indossato tutto almeno una volta, bravo/a!</p>`
+        : neverWorn.slice(0,20).map(({item}) => `
+            <div class="stats-item-row">
+                <img src="${item.segmentedImage||item.image}" alt="${item.name}">
+                <span class="name">${item.name}</span>
+            </div>`).join('');
+
+    document.getElementById('statsContent').innerHTML = html;
+    document.getElementById('statsModal').classList.add('active');
+}
+function closeStats(){ document.getElementById('statsModal').classList.remove('active'); }
+
+// ==================== LIGHTBOX ====================
+function openImagePreview(itemId){
+    const item = state.wardrobe.find(i => i.id === itemId);
+    if (!item) return;
+    const catInfo = CATEGORIES.find(c => c.id === item.category);
+    document.getElementById('previewImg').src = item.segmentedImage || item.image;
+    document.getElementById('previewName').textContent = item.name;
+    document.getElementById('previewCategory').textContent = catInfo ? catInfo.name : '';
+    document.getElementById('imagePreviewModal').classList.add('active');
+}
+function closeImagePreview(){
+    document.getElementById('imagePreviewModal').classList.remove('active');
+}
+
+// ==================== IMPORT ====================
+function openImport(){
+    document.getElementById('importScreen').classList.add('active');
+    resetImportForm();
+}
+function closeImport(){
+    document.getElementById('importScreen').classList.remove('active');
+    closeCameraModal();
+}
+function resetImportForm(){
+    state.currentImage = null;
+    state.selectedImportCategory = null;
+    document.getElementById('uploadPlaceholder').style.display = 'flex';
+    document.getElementById('uploadedImage').style.display = 'none';
+    document.getElementById('uploadedImage').src = '';
+    document.getElementById('uploadArea').classList.remove('has-image');
+    document.getElementById('importNameInput').value = '';
+    document.getElementById('saveItemBtn').disabled = true;
+    document.getElementById('processingIndicator').classList.remove('active');
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+}
+function selectImportCategory(categoryId, element){
+    state.selectedImportCategory = categoryId;
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+    element.classList.add('selected');
+    if (state.currentImage) document.getElementById('saveItemBtn').disabled = false;
+}
+async function setUploadedImage(dataUrl){
+    const resized = await downscaleImage(dataUrl, 1000);
+    state.currentImage = resized;
+    const img = document.getElementById('uploadedImage');
+    img.src = resized;
+    img.style.display = 'block';
+    document.getElementById('uploadPlaceholder').style.display = 'none';
+    document.getElementById('uploadArea').classList.add('has-image');
+    if (state.selectedImportCategory) document.getElementById('saveItemBtn').disabled = false;
+}
+function downscaleImage(dataUrl, maxDim){
+    return new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => {
+            let { width, height } = img;
+            if (Math.max(width, height) <= maxDim){ resolve(dataUrl); return; }
+            const scale = maxDim / Math.max(width, height);
+            width = Math.round(width * scale);
+            height = Math.round(height * scale);
+            const canvas = document.createElement('canvas');
+            canvas.width = width; canvas.height = height;
+            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', 0.88));
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+    });
+}
+
+// Rimozione sfondo per foto "da prodotto" (capo su sfondo uniforme): flood-fill
+// dai bordi dell'immagine verso l'interno, unendo pixel simili tra loro passo
+// dopo passo (non un singolo colore fisso), cosi' regge anche piccoli gradienti
+// di luce sullo sfondo. Adatta a foto di un capo appoggiato/appeso, non a
+// persone: per questo non serve un modello di riconoscimento corporeo.
+function removeFlatBackground(img, threshold){
+    threshold = threshold || 26;
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width; canvas.height = img.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const w = canvas.width, h = canvas.height;
+    const imageData = ctx.getImageData(0, 0, w, h);
+    const data = imageData.data;
+    const total = w * h;
+    const visited = new Uint8Array(total);
+    const queue = new Int32Array(total);
+    let qLen = 0;
+    function seed(x, y){
+        const idx = y * w + x;
+        if (!visited[idx]){ visited[idx] = 1; queue[qLen++] = idx; }
+    }
+    for (let x = 0; x < w; x++){ seed(x, 0); seed(x, h - 1); }
+    for (let y = 0; y < h; y++){ seed(0, y); seed(w - 1, y); }
+
+    let qi = 0;
+    let removedCount = 0;
+    while (qi < qLen){
+        const idx = queue[qi++];
+        const px = idx % w, py = (idx / w) | 0;
+        const di = idx * 4;
+        const r = data[di], g = data[di+1], b = data[di+2];
+        data[di+3] = 0;
+        removedCount++;
+        if (px > 0) tryAdd(idx - 1, r, g, b);
+        if (px < w-1) tryAdd(idx + 1, r, g, b);
+        if (py > 0) tryAdd(idx - w, r, g, b);
+        if (py < h-1) tryAdd(idx + w, r, g, b);
+    }
+    function tryAdd(nidx, r, g, b){
+        if (visited[nidx]) return;
+        const ndi = nidx * 4;
+        const dist = Math.abs(data[ndi]-r) + Math.abs(data[ndi+1]-g) + Math.abs(data[ndi+2]-b);
+        if (dist <= threshold){ visited[nidx] = 1; queue[qLen++] = nidx; }
+    }
+
+    const removedRatio = removedCount / total;
+    // sfondo poco uniforme (troppo poco rimosso) o foto senza soggetto isolabile
+    // (quasi tutto rimosso): meglio tenere la foto originale intatta.
+    if (removedRatio < 0.03 || removedRatio > 0.94) return null;
+
+    ctx.putImageData(imageData, 0, 0);
+    return canvas.toDataURL('image/png');
+}
+function handleFileSelect(event){
+    const file = event.target.files[0];
+    if (!file) return;
+    readFileAsImage(file);
+    event.target.value = '';
+}
+const MAX_UPLOAD_MB = 20;
+function readFileAsImage(file){
+    if (!file.type || !file.type.startsWith('image/')){ showToast('Seleziona un file immagine valido (jpg, png...)'); return; }
+    if (file.size > MAX_UPLOAD_MB * 1024 * 1024){ showToast(`Immagine troppo pesante (max ${MAX_UPLOAD_MB}MB)`); return; }
+    const reader = new FileReader();
+    reader.onload = e => setUploadedImage(e.target.result);
+    reader.onerror = () => showToast('Errore nella lettura del file, riprova');
+    reader.readAsDataURL(file);
+}
+function setupDragAndDrop(){
+    const area = document.getElementById('uploadArea');
+    ['dragenter','dragover'].forEach(evt => area.addEventListener(evt, e => {
+        e.preventDefault(); area.classList.add('dragover');
+    }));
+    ['dragleave','drop'].forEach(evt => area.addEventListener(evt, e => {
+        e.preventDefault(); area.classList.remove('dragover');
+    }));
+    area.addEventListener('drop', e => {
+        const file = e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) readFileAsImage(file);
+    });
+}
+
+// ==================== CAMERA ====================
+async function openCamera(){
+    document.getElementById('cameraError').classList.remove('active');
+    document.getElementById('cameraModal').classList.add('active');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ showCameraError(); return; }
+    try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: currentFacingMode, width:{ideal:1280}, height:{ideal:1280} }, audio:false
+        });
+        document.getElementById('cameraVideo').srcObject = cameraStream;
+    } catch(err){ console.error('Camera error:', err); showCameraError(); }
+}
+function showCameraError(){ document.getElementById('cameraError').classList.add('active'); }
+function closeCameraModal(){
+    if (cameraStream){ cameraStream.getTracks().forEach(t=>t.stop()); cameraStream = null; }
+    document.getElementById('cameraModal').classList.remove('active');
+    document.getElementById('cameraError').classList.remove('active');
+}
+async function switchCamera(){
+    currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
+    if (cameraStream) cameraStream.getTracks().forEach(t=>t.stop());
+    try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode: currentFacingMode }, audio:false });
+        document.getElementById('cameraVideo').srcObject = cameraStream;
+    } catch(err){ console.error(err); showToast('Impossibile cambiare fotocamera'); }
+}
+function capturePhoto(){
+    const video = document.getElementById('cameraVideo');
+    if (!video.videoWidth){ showToast('Fotocamera non ancora pronta, riprova'); return; }
+    const canvas = document.getElementById('cameraCanvas');
+    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);
+    setUploadedImage(canvas.toDataURL('image/jpeg',0.9));
+    closeCameraModal();
+}
+
+// ==================== SAVE CLOTHING ITEM ====================
+async function saveClothingItem(){
+    if (!state.currentImage || !state.selectedImportCategory){ showToast('Seleziona immagine e categoria'); return; }
+    document.getElementById('processingIndicator').classList.add('active');
+    document.getElementById('saveItemBtn').disabled = true;
+
+    let segmentedData = state.currentImage;
+    try {
+        const img = new Image();
+        img.src = state.currentImage;
+        await new Promise(resolve => { img.onload = resolve; img.onerror = resolve; });
+        if (img.width){
+            const result = removeFlatBackground(img);
+            if (result) segmentedData = result;
+        }
+    } catch(error){
+        console.warn('Rimozione sfondo non riuscita, salvo la foto originale', error);
+        segmentedData = state.currentImage;
+    }
+
+    const customName = document.getElementById('importNameInput').value.trim();
+    const item = {
+        id: Date.now().toString(),
+        category: state.selectedImportCategory,
+        image: state.currentImage,
+        segmentedImage: segmentedData,
+        name: customName || `Capo ${state.wardrobe.length+1}`,
+        favorite: false,
+        tags: [],
+        color: null,
+        seasons: [],
+        inLaundry: false,
+        createdAt: new Date().toISOString()
+    };
+    try {
+        await dbPut('wardrobe', item);
+        state.wardrobe.push(item);
+        showToast('Capo aggiunto all\'armadio');
+        closeImport();
+        renderCategories();
+    } catch(error){
+        console.error('Errore salvataggio capo', error);
+        showToast('Errore nel salvataggio del capo');
+    } finally {
+        document.getElementById('processingIndicator').classList.remove('active');
+    }
+}
+
+// ==================== CONDIVISIONE (collage canvas + Web Share API) ====================
+const SHARE_COLORS = { bg:'#FDF6F9', card:'#FFFFFF', ink:'#5B4B63', textSoft:'#8D7B93', border:'#F3DEE8' };
+function loadImageAsync(src){
+    return new Promise((resolve) => {
+        if (!src){ resolve(null); return; }
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+    });
+}
+function roundRectPath(ctx, x, y, w, h, r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.arcTo(x+w,y,x+w,y+h,r);
+    ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);
+    ctx.arcTo(x,y,x+w,y,r);
+    ctx.closePath();
+}
+async function buildOutfitCanvas(){
+    syncOutfitOrder();
+    const entries = state.outfitOrder
+        .map(cat => ({ cat, item: state.wardrobe.find(i => i.id === state.selectedItems[cat]) }))
+        .filter(e => e.item);
+    if (entries.length === 0) return null;
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+
+    const cols = entries.length <= 2 ? entries.length : (entries.length <= 4 ? 2 : 3);
+    const rows = Math.ceil(entries.length / cols);
+    const cardSize = 260, gap = 24, padding = 40, headerH = 130, labelH = 50;
+    const width = padding*2 + cols*cardSize + (cols-1)*gap;
+    const height = headerH + rows*(cardSize+labelH) + (rows-1)*gap + padding;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = SHARE_COLORS.bg;
+    ctx.fillRect(0,0,width,height);
+
+    ctx.fillStyle = SHARE_COLORS.ink;
+    ctx.font = '700 34px Inter, sans-serif';
+    ctx.fillText('My Daily Closet', padding, 60);
+    ctx.fillStyle = SHARE_COLORS.textSoft;
+    ctx.font = '600 18px Inter, sans-serif';
+    const dateLabel = `${state.selectedDate.getDate()} ${MONTHS_IT[state.selectedDate.getMonth()]} ${state.selectedDate.getFullYear()}`;
+    ctx.fillText(dateLabel, padding, 92);
+
+    const images = await Promise.all(entries.map(e => loadImageAsync(e.item.segmentedImage||e.item.image)));
+
+    entries.forEach((entry, i) => {
+        const col = i % cols, row = Math.floor(i/cols);
+        const x = padding + col*(cardSize+gap);
+        const y = headerH + row*(cardSize+labelH+gap);
+
+        ctx.fillStyle = SHARE_COLORS.card;
+        roundRectPath(ctx, x, y, cardSize, cardSize, 20);
+        ctx.fill();
+        ctx.strokeStyle = SHARE_COLORS.border;
+        ctx.lineWidth = 2;
+        roundRectPath(ctx, x, y, cardSize, cardSize, 20);
+        ctx.stroke();
+
+        const img = images[i];
+        if (img && img.width){
+            const pad = 16;
+            const availW = cardSize - pad*2, availH = cardSize - pad*2;
+            const scale = Math.min(availW/img.width, availH/img.height);
+            const w = img.width*scale, h = img.height*scale;
+            ctx.drawImage(img, x + (cardSize-w)/2, y + (cardSize-h)/2, w, h);
+        }
+
+        ctx.fillStyle = SHARE_COLORS.ink;
+        ctx.font = '600 16px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        const name = entry.item.name.length > 22 ? entry.item.name.slice(0,20)+'…' : entry.item.name;
+        ctx.fillText(name, x + cardSize/2, y + cardSize + 28);
+        ctx.textAlign = 'left';
+    });
+
+    return canvas;
+}
+function downloadCanvasAsPng(canvas, filename){
+    const url = canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+}
+async function shareOutfitImage(){
+    const canvas = await buildOutfitCanvas();
+    if (!canvas){ showToast('Seleziona almeno un capo per condividere il look'); return; }
+    const filename = `outfit-${formatDateKey(state.selectedDate)}.png`;
+    canvas.toBlob(async (blob) => {
+        if (!blob){ showToast('Errore nella generazione dell\'immagine'); return; }
+        const file = new File([blob], filename, { type:'image/png' });
+        if (navigator.canShare && navigator.canShare({ files:[file] })){
+            try {
+                await navigator.share({ files:[file], title:'My Daily Closet', text:'Il mio outfit di oggi' });
+                return;
+            } catch(err){
+                if (err && err.name === 'AbortError') return;
+                console.warn('Condivisione non riuscita, scarico il file', err);
+            }
+        }
+        downloadCanvasAsPng(canvas, filename);
+        showToast('Immagine del look scaricata');
+    }, 'image/png');
+}
+
+// ==================== SETTINGS ====================
+function openSettings(){
+    document.getElementById('statItems').textContent = state.wardrobe.length;
+    document.getElementById('statOutfits').textContent = Object.keys(state.outfits).length;
+    document.getElementById('statFavs').textContent = state.wardrobe.filter(i=>i.favorite).length;
+    document.getElementById('settingsModal').classList.add('active');
+}
+function closeSettings(){ document.getElementById('settingsModal').classList.remove('active'); }
+
+function exportBackup(){
+    const payload = {
+        exportedAt: new Date().toISOString(),
+        version: 2,
+        wardrobe: state.wardrobe,
+        outfits: state.outfits,
+        outfitOrders: state.outfitOrders
+    };
+    const blob = new Blob([JSON.stringify(payload)], { type:'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `my-daily-closet-backup-${formatDateKey(new Date())}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast('Backup esportato');
+}
+function importBackup(event){
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async e => {
+        try {
+            const data = JSON.parse(e.target.result);
+            if (!Array.isArray(data.wardrobe) || typeof data.outfits !== 'object') throw new Error('Formato non valido');
+            await dbClear('wardrobe');
+            await dbClear('outfits');
+            for (const item of data.wardrobe) await dbPut('wardrobe', applyItemDefaults(item));
+            const outfitOrders = data.outfitOrders || {};
+            for (const [date, items] of Object.entries(data.outfits)) await dbPut('outfits', { date, items, order: outfitOrders[date] });
+            await loadData();
+            renderCategories();
+            initCalendar();
+            loadOutfitForDate(state.selectedDate);
+            closeSettings();
+            showToast('Backup importato con successo');
+        } catch(err){
+            console.error(err);
+            showToast('File di backup non valido');
+        }
+    };
+    reader.readAsText(file);
+}
+async function resetAllData(){
+    if (!confirm('Cancellare definitivamente armadio, outfit e preferiti? L\'operazione non è reversibile.')) return;
+    try {
+        await dbClear('wardrobe');
+        await dbClear('outfits');
+        state.wardrobe = [];
+        state.outfits = {};
+        state.selectedItems = {};
+        state.selectedCategory = null;
+        renderCategories();
+        document.getElementById('itemsContainer').classList.add('hidden');
+        initCalendar();
+        renderOutfitList();
+        closeSettings();
+        showToast('Tutti i dati sono stati cancellati');
+    } catch(err){
+        console.error('Errore durante la cancellazione dei dati', err);
+        showToast('Non è stato possibile cancellare tutti i dati, riprova');
+    }
+}
+
+// ==================== UTILS ====================
+function showToast(message){
+    const toast = document.getElementById('toast');
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => toast.classList.remove('show'), 3000);
+}
+
+// Service worker reale (non da Blob URL): cachea la shell per un vero avvio offline.
+// Serve un file sw.js separato perché un service worker registrato da Blob URL
+// non ha uno scope stabile sull'origine della pagina e viene rigenerato ad ogni
+// caricamento, quindi non può garantire un precache persistente della shell.
+if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')){
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+// ==================== PWA INSTALL PROMPT ====================
+let deferredInstallPrompt = null;
+function setupInstallPrompt(){
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        document.getElementById('installRow').style.display = 'flex';
+    });
+    window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        document.getElementById('installRow').style.display = 'none';
+    });
+}
+async function promptInstallApp(){
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    document.getElementById('installRow').style.display = 'none';
+}
+
+window.addEventListener('load', init);
+</script>
+</body>
+</html>
