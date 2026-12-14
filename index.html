@@ -179,6 +179,13 @@ svg{ display:block; }
 .cal-day.active .num{ color:#fff; }
 .cal-day.active .lbl{ color:rgba(255,255,255,0.75); }
 .cal-day.active .dot{ background:#fff; }
+.cal-day.has-trip:not(.active){ background:var(--accent-soft); }
+.trip-mark{ position:absolute; top:1px; right:2px; font-size:9px; line-height:1; pointer-events:none; }
+.trip-day-info{ display:flex; flex-direction:column; gap:6px; margin:-4px 0 12px; }
+.trip-day-chip{
+    width:100%; padding:9px 12px; background:var(--accent-soft); border:1px solid var(--accent); border-radius:var(--radius-md);
+    color:var(--ink); font-family:inherit; font-size:12.5px; font-weight:600; cursor:pointer; text-align:center;
+}
 .cal-today-btn{
     display:block; margin:12px auto 0; background:none;border:none;
     color:var(--accent); font-size:12px; font-weight:600; cursor:pointer;
@@ -226,6 +233,7 @@ svg{ display:block; }
 }
 .month-day .dot{ width:4px;height:4px;border-radius:50%; background:var(--accent); margin-top:2px; }
 .month-day.selected .dot{ background:#fff; }
+.month-day.has-trip:not(.selected){ background:var(--accent-soft); }
 .sheet-close{
     width:100%; padding:13px; border-radius:var(--radius-md); border:1px solid var(--border);
     background:var(--surface-2); color:var(--ink); font-weight:600; font-size:14px; cursor:pointer;
@@ -740,6 +748,7 @@ svg{ display:block; }
             <div class="avatar-section">
                 <div class="departure-banner hidden" id="departureBanner"></div>
                 <p class="avatar-date" id="avatarDateLabel">Oggi</p>
+                <div class="trip-day-info hidden" id="tripDayInfo"></div>
                 <div class="weather-widget hidden" id="weatherWidget" onclick="refreshWeatherWidget()"></div>
                 <button class="btn-surprise" onclick="generateOutfit()">
                     <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -1452,8 +1461,10 @@ function initCalendar(){
         const hasOutfit = !!state.outfits[dateStr];
         const isSelected = isSameDay(date, state.selectedDate);
         const isToday = isSameDay(date, today);
+        const hasTrip = getTripsForDate(dateStr).length > 0;
         html += `
-            <div class="cal-day ${isSelected?'active':''} ${hasOutfit?'has-outfit':''} ${isToday?'today':''}" onclick="selectWeekDay(${i})">
+            <div class="cal-day ${isSelected?'active':''} ${hasOutfit?'has-outfit':''} ${isToday?'today':''} ${hasTrip?'has-trip':''}" onclick="selectWeekDay(${i})">
+                ${hasTrip?'<span class="trip-mark" aria-label="Viaggio">🧳</span>':''}
                 <span class="num">${date.getDate()}</span>
                 <span class="lbl">${WEEKDAY_SHORT[date.getDay()]}</span>
                 <span class="dot"></span>
@@ -1517,7 +1528,8 @@ function renderMonthGrid(){
         const isSelected = isSameDay(date, state.selectedDate);
         const isToday = isSameDay(date, today);
         html += `
-            <div class="month-day ${isSelected?'selected':''} ${isToday?'today':''}" onclick="selectDayFromMonth(${y},${m},${d})">
+            <div class="month-day ${isSelected?'selected':''} ${isToday?'today':''} ${getTripsForDate(dateStr).length?'has-trip':''}" onclick="selectDayFromMonth(${y},${m},${d})">
+                ${getTripsForDate(dateStr).length?'<span class="trip-mark" aria-label="Viaggio">🧳</span>':''}
                 <span>${d}</span>${hasOutfit?'<span class="dot"></span>':''}
             </div>`;
     }
@@ -1532,11 +1544,30 @@ function selectDayFromMonth(y,m,d){
     loadOutfitForDate(date);
 }
 
+// ==================== VIAGGI NEL CALENDARIO ====================
+function getTripsForDate(dateKey){
+    return state.trips.filter(t => t.startDate <= dateKey && dateKey <= t.endDate);
+}
+function renderTripDayInfo(){
+    const box = document.getElementById('tripDayInfo');
+    const trips = getTripsForDate(formatDateKey(state.selectedDate));
+    box.classList.toggle('hidden', trips.length === 0);
+    box.replaceChildren(...trips.map(trip => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'trip-day-chip';
+        chip.textContent = `🧳 ${trip.name} · ${formatDateIt(trip.startDate)} - ${formatDateIt(trip.endDate)}`;
+        chip.onclick = () => { openTrips(); openTripDetail(trip.id); };
+        return chip;
+    }));
+}
+
 // ==================== OUTFIT <-> DATE ====================
 function loadOutfitForDate(date){
     const dateKey = formatDateKey(date);
     const outfit = state.outfits[dateKey];
     updateAvatarDateLabel(date);
+    renderTripDayInfo();
     state.selectedItems = outfit ? { ...outfit } : {};
     state.outfitOrder = Array.isArray(state.outfitOrders[dateKey]) ? [...state.outfitOrders[dateKey]] : [];
     renderOutfitList();
@@ -2326,6 +2357,8 @@ async function createTrip(){
     renderTripsList();
     openTripDetail(trip.id);
     refreshDepartureBanner();
+    initCalendar();
+    renderTripDayInfo();
 }
 async function deleteTrip(tripId){
     if (!confirm('Eliminare questo viaggio e la sua lista valigia?')) return;
@@ -2333,6 +2366,8 @@ async function deleteTrip(tripId){
     await dbDelete('trips', tripId);
     backToTripsList();
     refreshDepartureBanner();
+    initCalendar();
+    renderTripDayInfo();
 }
 function openTripDetail(tripId){
     state.activeTripId = tripId;
