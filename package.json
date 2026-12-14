@@ -1,0 +1,21 @@
+{
+  "name": "my-daily-closet",
+  "version": "1.0.0",
+  "private": true,
+  "description": "My Daily Closet: armadio virtuale (PWA + app iOS/Android via Capacitor)",
+  "scripts": {
+    "build:www": "node scripts/build-www.js",
+    "cap:add:ios": "npx cap add ios",
+    "cap:add:android": "npx cap add android",
+    "sync": "npm run build:www && npx cap sync",
+    "ios": "npm run sync && npx cap open ios",
+    "android": "npm run sync && npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/ios": "^7.0.0",
+    "onnxruntime-web": "1.20.1"
+  }
+}

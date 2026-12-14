@@ -2291,6 +2291,8 @@ function showToast(message){
 // Serve un file sw.js separato perché un service worker registrato da Blob URL
 // non ha uno scope stabile sull'origine della pagina e viene rigenerato ad ogni
 // caricamento, quindi non può garantire un precache persistente della shell.
+// Chiede al sistema di non cancellare i dati dell'armadio quando manca spazio.
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
 if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')){
     navigator.serviceWorker.register('sw.js').catch(()=>{});
 }

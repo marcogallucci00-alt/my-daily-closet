@@ -3,7 +3,9 @@
 // il modello gira sul dispositivo e la foto non viene inviata a nessun server.
 // Si scaricano solo runtime e modello al primo uso. I pixel restano quelli originali.
 const Studio = (() => {
-    const ORT_BASE = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+    // Nell'app per gli store il runtime è incluso (cartella ort/, copiata dalla build): niente codice scaricato.
+    const NATIVE = location.protocol === 'capacitor:' || !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    const ORT_BASE = NATIVE ? './ort/' : 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
     const REPO = 'https://huggingface.co/Xenova/slimsam-77-uniform/resolve/5850ab45f587c112167512ffef949107115e26a0/onnx/';
     const MODELS = {
         encoder: ['vision_encoder.onnx', '9f8433273a6750b587779baa0cf5508111001bf7e7acfcf585d370139fd366d0'],

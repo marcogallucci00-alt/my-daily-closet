@@ -1,0 +1,7 @@
+{
+  "appId": "app.mydailycloset",
+  "appName": "My Daily Closet",
+  "webDir": "www",
+  "ios": { "contentInset": "never" },
+  "server": { "androidScheme": "https" }
+}
