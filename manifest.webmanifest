@@ -6,8 +6,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#FDF4F7",
-  "theme_color": "#FDF4F7",
+  "background_color": "#FAF6F4",
+  "theme_color": "#FAF6F4",
   "lang": "it",
   "icons": [
     {
@@ -27,6 +27,38 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Aggiungi un capo",
+      "url": "./index.html?action=add",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Look a sorpresa",
+      "url": "./index.html?action=surprise",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Nuovo viaggio",
+      "url": "./index.html?action=trip",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }
