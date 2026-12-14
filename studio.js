@@ -11,6 +11,7 @@ const Studio = (() => {
     };
     const SIZE = 1024, LOW = 256;
     let sessionsPromise = null;
+    let backend = (typeof navigator !== 'undefined' && navigator.gpu) ? 'webgpu' : 'wasm';  // GPU se c'è, altrimenti CPU
     let last = null;    // ultima foto preparata: riaprire la selezione è immediato
     let queue = Promise.resolve();
     // Il runtime non regge due calcoli insieme (annulla e riapri, tocchi ravvicinati): uno alla volta.
@@ -51,10 +52,19 @@ const Studio = (() => {
     function sessions(){
         if (!sessionsPromise){
             sessionsPromise = (async () => {
-                if (!window.ort) await loadScript(ORT_BASE + 'ort.wasm.min.js');
+                if (!window.ort) await loadScript(ORT_BASE + (backend === 'webgpu' ? 'ort.webgpu.min.js' : 'ort.wasm.min.js'));
                 ort.env.wasm.wasmPaths = ORT_BASE;
                 ort.env.wasm.numThreads = 1;
-                const create = async model => ort.InferenceSession.create(await modelBytes(model), { executionProviders:['wasm'] });
+                const create = async model => {
+                    const bytes = await modelBytes(model);
+                    try {
+                        return await ort.InferenceSession.create(bytes, { executionProviders:[backend === 'webgpu' ? 'webgpu' : 'wasm'] });
+                    } catch (e){
+                        if (backend !== 'webgpu') throw e;
+                        backend = 'wasm';
+                        return ort.InferenceSession.create(bytes, { executionProviders:['wasm'] });
+                    }
+                };
                 const encoder = await create(MODELS.encoder);
                 const decoder = await create(MODELS.decoder);
                 return { encoder, decoder };
@@ -93,7 +103,16 @@ const Studio = (() => {
                 for (let ch=0; ch<3; ch++) input[ch*SIZE*SIZE + y*SIZE + x] = (px[(y*rw+x)*4+ch]/255 - mean[ch]) / std[ch];
             }
         }
-        const out = await encoder.run({ pixel_values: new ort.Tensor('float32', input, [1,3,SIZE,SIZE]) });
+        let out;
+        try {
+            out = await encoder.run({ pixel_values: new ort.Tensor('float32', input, [1,3,SIZE,SIZE]) });
+        } catch (e){
+            if (backend !== 'webgpu') throw e;
+            // la GPU non ce la fa: ripiega sulla CPU e riprova
+            backend = 'wasm'; sessionsPromise = null;
+            const { encoder: cpu } = await sessions();
+            out = await cpu.run({ pixel_values: new ort.Tensor('float32', input, [1,3,SIZE,SIZE]) });
+        }
         last = { dataUrl, img, rw, rh, embeddings: out.image_embeddings, positions: out.image_positional_embeddings };
         return last;
     }

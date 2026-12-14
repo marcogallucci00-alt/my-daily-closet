@@ -853,7 +853,7 @@ function openSelector(dataUrl){
         setSelectorMode(true);
         const cv = document.getElementById('selectCanvas');
         cv.width = cv.height = 0;
-        setSelectorStatus('Preparo la foto… la prima volta scarica il modello (circa 40 MB).', true);
+        setSelectorStatus('Preparo la foto… può richiedere fino a un minuto, resta su questa schermata. La prima volta scarica anche il modello (circa 40 MB).', true);
         loadImageAsync(dataUrl).then(img => {
             if (selector !== current || !img) return;
             current.img = img;
