@@ -246,6 +246,7 @@ async function init(){
     setupInstallPrompt();
     setupTilt();
     setupBoard();
+    setupSelector();
     renderGreeting();
     renderMe();
     handleShortcut();
@@ -315,6 +316,7 @@ function handleShortcut(){
 
 function handleGlobalKeydown(e){
     if (e.key === 'Escape'){
+        if (selector){ closeSelector(); return; }
         closeMonthView(); closeItemDetail(); closeStats(); closeQuick(); closePicker(); closeFilters();
         closeNewTripForm(); closeNewWishlistForm(); closeConvertWishlistModal();
         if (document.getElementById('cameraModal').classList.contains('active')) closeCameraModal();
@@ -650,7 +652,7 @@ function renderWardrobeGrid(){
     if (!items.length){
         grid.innerHTML = state.wardrobe.length
             ? '<div class="empty-state"><p>Nessun capo corrisponde a ricerca e filtri.</p></div>'
-            : '<div class="empty-state"><p>Il tuo armadio è vuoto.<br>Fotografa il primo capo: lo Studio lo scontorna per te.</p><button class="btn-save" onclick="openImport()">Aggiungi un capo</button></div>';
+            : '<div class="empty-state"><p>Il tuo armadio è vuoto.<br>Fotografa il primo capo: poi tocchi il capo e lo Studio lo ritaglia.</p><button class="btn-save" onclick="openImport()">Aggiungi un capo</button></div>';
         return;
     }
     grid.innerHTML = items.map(i => buildItemCardHTML(i, `openItemDetail('${i.id}')`, true)).join('');
@@ -693,7 +695,7 @@ function closeItemDetail(){
 function syncStudioButtons(item){
     const cut = item.image && item.segmentedImage !== item.image;
     document.getElementById('restoreOriginalPhotoBtn').classList.toggle('hidden', !cut);
-    document.getElementById('restudioBtn').classList.toggle('hidden', !item.image || !!cut);
+    document.getElementById('restudioBtn').classList.toggle('hidden', !item.image);
 }
 async function toggleItemDetailFav(){
     const item = state.wardrobe.find(i => i.id === state.activeItemDetailId);
@@ -716,28 +718,18 @@ async function restoreOriginalPhoto(){
 async function restudioActiveItem(){
     const item = state.wardrobe.find(i => i.id === state.activeItemDetailId);
     if (!item) return;
-    const btn = document.getElementById('restudioBtn');
-    btn.disabled = true; btn.textContent = 'Lo Studio sta lavorando…';
-    try {
-        const cut = await Studio.cutout(item.image);
-        if (!cut) showToast('Non riesco a isolare il capo: prova con uno sfondo più uniforme');
-        else {
-            item.segmentedImage = cut;
-            if (!item.color) item.color = await Studio.dominantColor(cut, COLOR_PALETTE);
-            await dbPut('wardrobe', item);
-            if (state.activeItemDetailId === item.id){
-                document.getElementById('itemDetailImg').src = cut;
-                renderColorSwatchRow(item.color);
-                syncStudioButtons(item);
-            }
-            renderCategories(); renderOutfitList();
-        }
-    } catch(err){
-        console.error('Studio non disponibile', err);
-        showToast('Studio non disponibile: serve la connessione al primo uso');
-    } finally {
-        btn.disabled = false; btn.textContent = '✨ Scontorna con lo Studio';
+    const cut = await openSelector(item.image);
+    if (!cut) return;
+    item.segmentedImage = cut;
+    if (!item.color) item.color = await Studio.dominantColor(cut, COLOR_PALETTE);
+    await dbPut('wardrobe', item);
+    if (state.activeItemDetailId === item.id){
+        document.getElementById('itemDetailImg').src = cut;
+        renderColorSwatchRow(item.color);
+        syncStudioButtons(item);
     }
+    renderCategories(); renderOutfitList();
+    showToast('Ritaglio salvato');
 }
 function wearActiveItem(){
     const item = state.wardrobe.find(i => i.id === state.activeItemDetailId);
@@ -847,6 +839,123 @@ async function deleteItemDetail(){
     refreshWardrobeView();
     renderOutfitList();
     showToast('Capo rimosso');
+}
+
+// ==================== SELEZIONE DEL CAPO (tocca per ritagliare) ====================
+let selector = null;    // { dataUrl, prep, points, mask, keep, resolve, seq }
+
+// Apre la schermata di selezione; risolve con il ritaglio (PNG) oppure null se annullata.
+function openSelector(dataUrl){
+    closeSelector();
+    return new Promise(resolve => {
+        const current = selector = { dataUrl, prep:null, points:[], mask:null, keep:true, resolve, seq:0 };
+        document.getElementById('selectScreen').classList.add('active');
+        setSelectorMode(true);
+        const cv = document.getElementById('selectCanvas');
+        cv.width = cv.height = 0;
+        setSelectorStatus('Preparo la foto… la prima volta scarica il modello (circa 40 MB).', true);
+        loadImageAsync(dataUrl).then(img => {
+            if (selector !== current || !img) return;
+            current.img = img;
+            drawSelector();
+        });
+        // lascia disegnare la schermata prima del calcolo, che occupa il telefono
+        setTimeout(async () => {
+            try {
+                const prep = await Studio.prepare(dataUrl);
+                if (selector !== current) return;
+                current.prep = prep;
+                setSelectorStatus('Tocca il capo che vuoi ritagliare.');
+            } catch(err){
+                console.error('Studio non disponibile', err);
+                if (selector === current) setSelectorStatus('Studio non disponibile: controlla la connessione, oppure tocca Annulla e usa la foto originale.');
+            }
+        }, 80);
+    });
+}
+function closeSelector(result){
+    if (!selector) return;
+    const { resolve } = selector;
+    selector = null;
+    document.getElementById('selectScreen').classList.remove('active');
+    resolve(result || null);
+}
+function setSelectorStatus(text, busy){
+    document.getElementById('selectStatus').textContent = text;
+    document.getElementById('selectScreen').classList.toggle('busy', !!busy);
+}
+function setSelectorMode(keep){
+    if (selector) selector.keep = keep;
+    document.getElementById('selectKeep').classList.toggle('selected', keep);
+    document.getElementById('selectDrop').classList.toggle('selected', !keep);
+}
+function drawSelector(){
+    const { img, mask, points } = selector;
+    if (!img) return;
+    const cv = document.getElementById('selectCanvas');
+    cv.width = img.width; cv.height = img.height;
+    const ctx = cv.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    if (mask){
+        // scurisce tutto ciò che resterà fuori
+        const dim = document.createElement('canvas');
+        dim.width = img.width; dim.height = img.height;
+        const d = dim.getContext('2d');
+        d.fillStyle = 'rgba(12,6,12,.78)';
+        d.fillRect(0, 0, img.width, img.height);
+        d.globalCompositeOperation = 'destination-out';
+        d.drawImage(mask, 0, 0);
+        ctx.drawImage(dim, 0, 0);
+    }
+    const r = Math.max(img.width, img.height) / 90;
+    points.forEach(p => {
+        ctx.beginPath();
+        ctx.arc(p.x*img.width, p.y*img.height, r, 0, Math.PI*2);
+        ctx.fillStyle = p.keep ? '#2F7DFF' : '#F0405B';
+        ctx.fill();
+        ctx.lineWidth = r/3; ctx.strokeStyle = '#fff'; ctx.stroke();
+    });
+    document.getElementById('selectConfirm').disabled = !mask;
+    document.getElementById('selectUndo').disabled = !points.length;
+}
+async function updateSelection(){
+    const current = selector;
+    const seq = ++current.seq;
+    drawSelector();
+    let mask;
+    try {
+        mask = await Studio.select(current.prep, current.points);
+    } catch(err){
+        console.error('Selezione non riuscita', err);
+        showToast('Selezione non riuscita, riprova');
+        return;
+    }
+    if (selector !== current || current.seq !== seq) return;
+    current.mask = mask;
+    drawSelector();
+    setSelectorStatus(mask ? 'Manca un pezzo? Toccalo. C\'è qualcosa di troppo? Usa Escludi.' : 'Tocca il capo che vuoi ritagliare.');
+}
+function onSelectorTap(e){
+    if (!selector || !selector.prep) return;
+    const cv = e.currentTarget, box = cv.getBoundingClientRect();
+    const x = (e.clientX - box.left) / box.width, y = (e.clientY - box.top) / box.height;
+    if (x < 0 || x > 1 || y < 0 || y > 1) return;
+    if (!selector.keep && !selector.points.some(p => p.keep)){ showToast('Prima tocca il capo da tenere'); return; }
+    selector.points.push({ x, y, keep: selector.keep });
+    updateSelection();
+}
+function undoSelectorTap(){
+    if (!selector || !selector.points.length) return;
+    selector.points.pop();
+    if (!selector.points.some(p => p.keep)){ selector.points = []; selector.mask = null; }
+    updateSelection();
+}
+function confirmSelector(){
+    if (!selector || !selector.mask) return;
+    closeSelector(Studio.render(selector.prep, selector.mask));
+}
+function setupSelector(){
+    document.getElementById('selectCanvas').addEventListener('click', onSelectorTap);
 }
 
 // ==================== TAVOLA DEL LOOK ====================
@@ -1827,13 +1936,12 @@ function resetImportForm(){
     document.getElementById('uploadPlaceholder').style.display = 'block';
     document.getElementById('uploadedImage').style.display = 'none';
     document.getElementById('uploadedImage').src = '';
-    document.getElementById('uploadArea').classList.remove('has-image','busy');
+    document.getElementById('uploadArea').classList.remove('has-image');
     document.getElementById('studioBar').classList.add('hidden');
     document.getElementById('importNameInput').value = '';
     document.getElementById('saveItemBtn').disabled = true;
     document.querySelectorAll('#categoryChips .chip').forEach(c => c.classList.remove('selected'));
     renderImportColors();
-    Studio.warmUp();
 }
 function renderImportColors(){
     document.getElementById('importColorRow').innerHTML = COLOR_PALETTE.map(c => `
@@ -1848,10 +1956,11 @@ function updateImportPreview(){
     document.getElementById('uploadedImage').src = useStudio ? state.studioImage : state.currentImage;
     document.getElementById('studioModeCut').classList.toggle('selected', state.importMode === 'studio');
     document.getElementById('studioModeRaw').classList.toggle('selected', state.importMode !== 'studio');
-    const busy = document.getElementById('uploadArea').classList.contains('busy');
-    document.getElementById('saveItemBtn').disabled = !state.currentImage || !state.selectedImportCategory || (busy && state.importMode === 'studio');
+    document.getElementById('retouchBtn').classList.toggle('hidden', !state.studioImage);
+    document.getElementById('saveItemBtn').disabled = !state.currentImage || !state.selectedImportCategory;
 }
 function setImportMode(mode){
+    if (mode === 'studio' && !state.studioImage){ selectImportCutout(); return; }
     state.importMode = mode;
     updateImportPreview();
 }
@@ -1862,35 +1971,33 @@ function selectImportCategory(categoryId, element){
     if (state.currentImage) updateImportPreview();
 }
 async function setUploadedImage(dataUrl){
-    const resized = await downscaleImage(dataUrl, 1100);
+    const resized = await downscaleImage(dataUrl, 1400);
     state.currentImage = resized;
     state.studioImage = null;
-    state.importMode = 'studio';
-    const area = document.getElementById('uploadArea');
-    const status = document.getElementById('studioStatus');
+    state.importMode = 'original';
     document.getElementById('uploadedImage').style.display = 'block';
     document.getElementById('uploadPlaceholder').style.display = 'none';
     document.getElementById('studioBar').classList.remove('hidden');
-    area.classList.add('has-image','busy');
-    status.textContent = 'Lo Studio sta scontornando il capo… la prima volta scarica il modello.';
+    document.getElementById('uploadArea').classList.add('has-image');
+    document.getElementById('studioStatus').textContent = '';
     updateImportPreview();
-    let cut = null, message = 'Non riesco a isolare il capo: uso la foto originale. Meglio uno sfondo uniforme.';
-    try {
-        cut = await Studio.cutout(resized);
-    } catch(err){
-        console.error('Studio non disponibile', err);
-        message = 'Studio non disponibile (serve la connessione al primo uso): uso la foto originale.';
-    }
-    if (state.currentImage !== resized) return;   // nel frattempo è stata scelta un'altra foto
-    area.classList.remove('busy');
-    state.studioImage = cut;
+    await selectImportCutout();
+}
+async function selectImportCutout(){
+    const source = state.currentImage;
+    if (!source) return;
+    const cut = await openSelector(source);
+    if (state.currentImage !== source) return;   // nel frattempo è stata scelta un'altra foto
+    const status = document.getElementById('studioStatus');
     if (cut){
+        state.studioImage = cut;
+        state.importMode = 'studio';
         status.textContent = 'Fatto. I dettagli del capo sono quelli della tua foto.';
         const color = await Studio.dominantColor(cut, COLOR_PALETTE);
         if (!state.importColor){ state.importColor = color; renderImportColors(); }
-    } else {
-        status.textContent = message;
+    } else if (!state.studioImage){
         state.importMode = 'original';
+        status.textContent = 'Uso la foto originale. Puoi ritagliare il capo quando vuoi.';
     }
     updateImportPreview();
 }

@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
 
@@ -24,7 +24,7 @@
     <div class="onb-content">
         <p class="eyebrow">My Daily Closet</p>
         <h1 class="onboarding-title">Il tuo stile,<br><em>in un tocco.</em></h1>
-        <p class="onboarding-text">Fotografa i capi: lo Studio li scontorna sul tuo telefono. Componi il look, pianifica i giorni e prepara la valigia.</p>
+        <p class="onboarding-text">Fotografa i capi: tocchi quello giusto e lo Studio lo ritaglia sul tuo telefono. Componi il look, pianifica i giorni e prepara la valigia.</p>
         <button class="onboarding-btn" onclick="completeOnboarding()">Inizia ora</button>
     </div>
 </div>
@@ -211,7 +211,7 @@
             <button class="btn-save" id="wearBtn" onclick="wearActiveItem()">Aggiungi al look</button>
             <button class="btn-surprise" onclick="completeLookWithActive()">✨ Completa il look</button>
         </div>
-        <button class="btn-outline hidden" id="restudioBtn" onclick="restudioActiveItem()">✨ Scontorna con lo Studio</button>
+        <button class="btn-outline hidden" id="restudioBtn" onclick="restudioActiveItem()">✂️ Ritaglia toccando il capo</button>
         <button class="btn-outline hidden" id="restoreOriginalPhotoBtn" onclick="restoreOriginalPhoto()">↺ Torna alla foto originale</button>
 
         <label class="field-label">Nome</label>
@@ -264,6 +264,7 @@
                 <button type="button" id="studioModeRaw" onclick="setImportMode('original')">Originale</button>
             </div>
             <p class="studio-status" id="studioStatus" role="status"></p>
+            <button type="button" class="btn-outline small hidden" id="retouchBtn" onclick="selectImportCutout()">Ritocca la selezione</button>
         </div>
         <div class="upload-buttons">
             <button class="btn-outline" onclick="openCamera()">
@@ -390,9 +391,27 @@
     </div>
 </div>
 
+<!-- SELEZIONE DEL CAPO -->
+<div class="select-screen" id="selectScreen" role="dialog" aria-modal="true" aria-label="Seleziona il capo">
+    <div class="select-head">
+        <button class="select-text" onclick="closeSelector()">Annulla</button>
+        <h2>Tocca il capo</h2>
+        <button class="select-text" id="selectUndo" onclick="undoSelectorTap()">Indietro</button>
+    </div>
+    <div class="select-stage"><canvas id="selectCanvas"></canvas></div>
+    <p class="select-status" id="selectStatus" role="status"></p>
+    <div class="select-foot">
+        <div class="segmented">
+            <button type="button" id="selectKeep" onclick="setSelectorMode(true)">＋ Tieni</button>
+            <button type="button" id="selectDrop" onclick="setSelectorMode(false)">－ Escludi</button>
+        </div>
+        <button class="btn-primary-full" id="selectConfirm" onclick="confirmSelector()">Usa questo ritaglio</button>
+    </div>
+</div>
+
 <div class="toast" id="toast" role="status"></div>
 
-<script src="studio.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="studio.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

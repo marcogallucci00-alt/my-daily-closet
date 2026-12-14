@@ -1,13 +1,24 @@
 // ==================== STUDIO FOTO ====================
-// Scontorna il capo con un modello di segmentazione (U2-Netp, Apache-2.0) che gira
-// sul dispositivo: la foto non viene inviata a nessun server, si scaricano solo
-// runtime e modello al primo uso. I pixel del capo restano quelli originali.
+// Ritaglio "tocca il capo" con SlimSAM (Apache-2.0): la persona indica cosa tenere,
+// il modello gira sul dispositivo e la foto non viene inviata a nessun server.
+// Si scaricano solo runtime e modello al primo uso. I pixel restano quelli originali.
 const Studio = (() => {
     const ORT_BASE = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
-    const MODEL_URL = 'https://huggingface.co/BritishWerewolf/U-2-Netp/resolve/7112208d/onnx/model.onnx';
-    const MODEL_SHA256 = '309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8';
-    const SIZE = 320;
-    let sessionPromise = null;
+    const REPO = 'https://huggingface.co/Xenova/slimsam-77-uniform/resolve/5850ab45f587c112167512ffef949107115e26a0/onnx/';
+    const MODELS = {
+        encoder: ['vision_encoder.onnx', '9f8433273a6750b587779baa0cf5508111001bf7e7acfcf585d370139fd366d0'],
+        decoder: ['prompt_encoder_mask_decoder.onnx', 'f4514391764fbd56e08e119060d874ecd7d52994bfb1968af159e12d4943b5bb']
+    };
+    const SIZE = 1024, LOW = 256;
+    let sessionsPromise = null;
+    let last = null;    // ultima foto preparata: riaprire la selezione è immediato
+    let queue = Promise.resolve();
+    // Il runtime non regge due calcoli insieme (annulla e riapri, tocchi ravvicinati): uno alla volta.
+    const oneAtATime = fn => (...args) => {
+        const result = queue.then(() => fn(...args));
+        queue = result.catch(() => {});
+        return result;
+    };
 
     function loadScript(src){
         return new Promise((resolve, reject) => {
@@ -18,12 +29,13 @@ const Studio = (() => {
             document.head.appendChild(s);
         });
     }
-    async function modelBytes(){
+    async function modelBytes([file, sha]){
+        const url = REPO + file;
         const cache = window.caches ? await caches.open('studio-models') : null;
-        let res = cache ? await cache.match(MODEL_URL) : null;
+        let res = cache ? await cache.match(url) : null;
         const cached = !!res;
         if (!res){
-            res = await fetch(MODEL_URL);
+            res = await fetch(url);
             if (!res.ok) throw new Error('Modello non scaricabile');
         }
         const copy = res.clone();
@@ -31,22 +43,25 @@ const Studio = (() => {
         if (window.crypto && crypto.subtle){
             const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)))
                 .map(b => b.toString(16).padStart(2,'0')).join('');
-            if (hash !== MODEL_SHA256) throw new Error('Modello non integro');
+            if (hash !== sha) throw new Error('Modello non integro');
         }
-        if (cache && !cached) await cache.put(MODEL_URL, copy);
+        if (cache && !cached) await cache.put(url, copy);
         return bytes;
     }
-    function session(){
-        if (!sessionPromise){
-            sessionPromise = (async () => {
+    function sessions(){
+        if (!sessionsPromise){
+            sessionsPromise = (async () => {
                 if (!window.ort) await loadScript(ORT_BASE + 'ort.wasm.min.js');
                 ort.env.wasm.wasmPaths = ORT_BASE;
                 ort.env.wasm.numThreads = 1;
-                return ort.InferenceSession.create(await modelBytes(), { executionProviders:['wasm'] });
+                const create = async model => ort.InferenceSession.create(await modelBytes(model), { executionProviders:['wasm'] });
+                const encoder = await create(MODELS.encoder);
+                const decoder = await create(MODELS.decoder);
+                return { encoder, decoder };
             })();
-            sessionPromise.catch(() => { sessionPromise = null; });
+            sessionsPromise.catch(() => { sessionsPromise = null; });
         }
-        return sessionPromise;
+        return sessionsPromise;
     }
     function loadImage(src){
         return new Promise((resolve, reject) => {
@@ -61,59 +76,103 @@ const Studio = (() => {
         c.width = w; c.height = h;
         return c;
     }
-    async function predictMask(img){
-        const s = await session();
-        const c = canvas(SIZE, SIZE);
+    // Analizza la foto una volta sola (è il passaggio lento); poi ogni tocco è rapido.
+    async function prepare(dataUrl){
+        if (last && last.dataUrl === dataUrl) return last;
+        const [{ encoder }, img] = await Promise.all([sessions(), loadImage(dataUrl)]);
+        const scale = SIZE / Math.max(img.width, img.height);
+        const rw = Math.round(img.width*scale), rh = Math.round(img.height*scale);
+        const c = canvas(rw, rh);
         const ctx = c.getContext('2d', { willReadFrequently:true });
-        ctx.drawImage(img, 0, 0, SIZE, SIZE);
-        const px = ctx.getImageData(0, 0, SIZE, SIZE).data;
-        let max = 1;
-        for (let i=0; i<px.length; i+=4) max = Math.max(max, px[i], px[i+1], px[i+2]);
+        ctx.drawImage(img, 0, 0, rw, rh);
+        const px = ctx.getImageData(0, 0, rw, rh).data;
         const mean = [0.485,0.456,0.406], std = [0.229,0.224,0.225];
-        const input = new Float32Array(3*SIZE*SIZE);
-        for (let p=0; p<SIZE*SIZE; p++){
-            for (let ch=0; ch<3; ch++) input[ch*SIZE*SIZE+p] = (px[p*4+ch]/max - mean[ch]) / std[ch];
+        const input = new Float32Array(3*SIZE*SIZE);    // il resto del quadrato resta a zero
+        for (let y=0; y<rh; y++){
+            for (let x=0; x<rw; x++){
+                for (let ch=0; ch<3; ch++) input[ch*SIZE*SIZE + y*SIZE + x] = (px[(y*rw+x)*4+ch]/255 - mean[ch]) / std[ch];
+            }
         }
-        const out = await s.run({ [s.inputNames[0]]: new ort.Tensor('float32', input, [1,3,SIZE,SIZE]) });
-        return out[s.outputNames[0]].data;
+        const out = await encoder.run({ pixel_values: new ort.Tensor('float32', input, [1,3,SIZE,SIZE]) });
+        last = { dataUrl, img, rw, rh, embeddings: out.image_embeddings, positions: out.image_positional_embeddings };
+        return last;
     }
-    // Ritorna un PNG trasparente, ritagliato e centrato, oppure null se non trova un soggetto.
-    async function cutout(dataUrl){
-        const img = await loadImage(dataUrl);
-        const pred = await predictMask(img);
-        let lo = Infinity, hi = -Infinity;
-        for (let i=0; i<SIZE*SIZE; i++){ lo = Math.min(lo, pred[i]); hi = Math.max(hi, pred[i]); }
-        if (hi - lo < 1e-6) return null;
+    // points: [{x, y, keep}] con x/y in frazioni della foto. Ritorna un canvas-maschera o null.
+    async function select(prep, points){
+        if (!points.some(p => p.keep)) return null;
+        const { decoder } = await sessions();
+        const coords = Float32Array.from(points.flatMap(p => [p.x*prep.rw, p.y*prep.rh]));
+        const labels = BigInt64Array.from(points.map(p => BigInt(p.keep ? 1 : 0)));
+        const out = await decoder.run({
+            input_points: new ort.Tensor('float32', coords, [1,1,points.length,2]),
+            input_labels: new ort.Tensor('int64', labels, [1,1,points.length]),
+            image_embeddings: prep.embeddings,
+            image_positional_embeddings: prep.positions
+        });
+        const scores = out.iou_scores.data, logits = out.pred_masks.data;
+        const areas = [0,1,2].map(m => {
+            let n = 0;
+            for (let i=0; i<LOW*LOW; i++) if (logits[m*LOW*LOW+i] > 0) n++;
+            return n;
+        });
+        // tra le proposte affidabili tiene la più ampia: il capo intero, non un dettaglio
+        const top = Math.max(scores[0], scores[1], scores[2]);
+        const best = [0,1,2].filter(m => scores[m] >= top-0.08).sort((a,b) => areas[b]-areas[a])[0];
+        const mask = logits.subarray(best*LOW*LOW, (best+1)*LOW*LOW);
 
-        const small = canvas(SIZE, SIZE);
-        const smallData = small.getContext('2d').createImageData(SIZE, SIZE);
-        for (let i=0; i<SIZE*SIZE; i++){
-            const v = (pred[i]-lo) / (hi-lo);
-            const t = Math.min(1, Math.max(0, (v-0.2)/0.6));
-            smallData.data[i*4+3] = Math.round(255 * t*t*(3-2*t));
+        // restano solo le zone collegate a un tocco "tieni": niente frammenti sparsi
+        const lowW = Math.round(prep.rw/4), lowH = Math.round(prep.rh/4);
+        const keep = new Uint8Array(LOW*LOW);
+        const stack = points.filter(p => p.keep).map(p => [Math.min(lowW-1, Math.floor(p.x*lowW)), Math.min(lowH-1, Math.floor(p.y*lowH))]);
+        while (stack.length){
+            const [x, y] = stack.pop();
+            if (x<0 || y<0 || x>=lowW || y>=lowH || keep[y*LOW+x] || mask[y*LOW+x] <= 0) continue;
+            keep[y*LOW+x] = 1;
+            stack.push([x+1,y], [x-1,y], [x,y+1], [x,y-1]);
         }
-        small.getContext('2d').putImageData(smallData, 0, 0);
+        if (!keep.some(v => v)) return null;
+        const near = (x, y) => [[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy]) => keep[(y+dy)*LOW+x+dx]);
 
+        const small = canvas(lowW, lowH);
+        const data = small.getContext('2d').createImageData(lowW, lowH);
+        for (let y=0; y<lowH; y++){
+            for (let x=0; x<lowW; x++){
+                const v = near(x, y) ? 1/(1+Math.exp(-mask[y*LOW+x])) : 0;
+                data.data[(y*lowW+x)*4+3] = Math.round(v*255);
+            }
+        }
+        small.getContext('2d').putImageData(data, 0, 0);
+
+        const full = canvas(prep.img.width, prep.img.height);
+        const fctx = full.getContext('2d', { willReadFrequently:true });
+        fctx.imageSmoothingQuality = 'high';
+        fctx.drawImage(small, 0, 0, full.width, full.height);
+        const pixels = fctx.getImageData(0, 0, full.width, full.height);
+        for (let i=3; i<pixels.data.length; i+=4){
+            const t = Math.min(1, Math.max(0, (pixels.data[i]/255 - 0.35) / 0.3));
+            pixels.data[i] = Math.round(255 * t*t*(3-2*t));
+        }
+        fctx.putImageData(pixels, 0, 0);
+        return full;
+    }
+    // Applica la maschera e restituisce un PNG trasparente, ritagliato e centrato.
+    function render(prep, mask){
+        const { img } = prep;
         const full = canvas(img.width, img.height);
         const fctx = full.getContext('2d', { willReadFrequently:true });
         fctx.drawImage(img, 0, 0);
         fctx.globalCompositeOperation = 'destination-in';
-        fctx.imageSmoothingQuality = 'high';
-        fctx.drawImage(small, 0, 0, img.width, img.height);
-
+        fctx.drawImage(mask, 0, 0);
         const data = fctx.getImageData(0, 0, img.width, img.height).data;
-        let x0 = img.width, y0 = img.height, x1 = 0, y1 = 0, count = 0;
+        let x0 = img.width, y0 = img.height, x1 = -1, y1 = -1;
         for (let y=0; y<img.height; y++){
             for (let x=0; x<img.width; x++){
                 if (data[(y*img.width+x)*4+3] > 40){
-                    count++;
                     if (x<x0) x0=x; if (x>x1) x1=x; if (y<y0) y0=y; if (y>y1) y1=y;
                 }
             }
         }
-        const coverage = count / (img.width*img.height);
-        if (coverage < 0.02 || coverage > 0.97) return null;
-
+        if (x1 < 0) return null;
         const w = x1-x0+1, h = y1-y0+1;
         const side = Math.round(Math.max(w, h) * 1.08);
         const outSide = Math.min(side, 900);
@@ -147,11 +206,13 @@ const Studio = (() => {
     function classify(r, g, b){
         const max = Math.max(r,g,b), min = Math.min(r,g,b);
         const v = max/255, s = max ? (max-min)/max : 0;
-        if (v < 0.2) return 'nero';
+        // un capo scuro ma colorato (verde oliva, blu notte) non è nero
+        if (v < 0.13 || (v < 0.24 && s < 0.12)) return 'nero';
         if (s < 0.12) return v > 0.78 ? 'bianco' : (v < 0.3 ? 'nero' : 'grigio');
         const d = max-min;
         let h = max===r ? ((g-b)/d)%6 : max===g ? (b-r)/d+2 : (r-g)/d+4;
         h = (h*60+360)%360;
+        if (h >= 55 && h < 170 && v < 0.6) return 'verde';    // verde oliva e militare
         if (h >= 15 && h < 50){
             if (s < 0.4 && v > 0.55) return 'beige';
             return v < 0.6 ? 'marrone' : 'arancione';
@@ -164,5 +225,5 @@ const Studio = (() => {
         if (h >= 300 && h < 345) return 'rosa';
         return s < 0.5 && v > 0.75 ? 'rosa' : 'rosso';
     }
-    return { cutout, dominantColor, warmUp: () => session().catch(() => {}) };
+    return { prepare: oneAtATime(prepare), select: oneAtATime(select), render, dominantColor };
 })();
