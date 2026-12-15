@@ -4,4 +4,4 @@
 - A ogni modifica di css/js aumenta `?v=` in `index.html` e `sw.js` e `CACHE_NAME` in `sw.js`.
 - Ogni push su `main` va online (GitHub Pages) ed è usato su iPhone con dati reali. L'utente ha autorizzato: pubblica sempre dopo una modifica verificata.
 - App per gli store: Capacitor (`npm run sync`, vedi `STORE.md`); plugin nativi `SubjectLift` in `ios/App/App/AppDelegate.swift` e `android/.../SubjectLiftPlugin.java` (non compilati in Linux: vanno provati su Mac/Android Studio). `www/` è generata: non modificarla.
-- Sincronizzazione online: progetto in `SYNC.md`.
+- Sincronizzazione senza login: `sync.js` (client) + `server/` (Cloudflare Worker+D1), descritta in `SYNC.md`. Cifrata end-to-end con un codice; non cambiare il formato dei record senza versionarlo.

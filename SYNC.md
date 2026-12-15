@@ -1,4 +1,18 @@
-# Salvataggio online e sincronizzazione
+# Sincronizzazione: FATTA (senza account né login)
+
+**Come funziona per l'utente**: Tu → Sincronizzazione → «Attiva». L'app mostra un codice di 26 caratteri; sull'altro dispositivo basta «Ho già un codice». Nessuna email, nessuna password. Funziona tra web, iPhone e Android.
+
+**Come è fatta**
+- `sync.js` nell'app; `server/worker.js` + `server/schema.sql` sul server (Cloudflare Worker + D1, già pubblicato come `mydailycloset-sync` nell'account Cloudflare del proprietario; indirizzo in `sync.js`, costante `URL_BASE`).
+- Dal codice (128 bit casuali) si ricavano sul dispositivo: identificativo anonimo, token di accesso e chiave AES-256-GCM. Il server vede solo blocchi cifrati.
+- Ogni capo/look/viaggio/desiderio è un record; vince l'ultima modifica per record; le cancellazioni si propagano; le foto grandi si dividono in pezzi. Funziona offline e sincronizza quando torna la rete, all'apertura e dopo ogni modifica.
+- Limiti del server: 150 MB per utente, 20.000 utenti, record fino a ~1 MB per pezzo. Piano gratuito Cloudflare: 5 GB di database totale e 100.000 scritture/giorno.
+- Aggiornare il server: `cd server`, poi il comando di pubblicazione via API Cloudflare (stesso metodo usato la prima volta: PUT del Worker con il binding D1 `DB`).
+
+**Limiti noti**: chi perde il codice e tutti i dispositivi perde i dati online (è il prezzo di nessun login). Se due dispositivi modificano lo stesso record insieme, vince l'ultimo.
+
+---
+# Nota storica: altre opzioni valutate
 
 ## Già fatto (senza server, senza costi)
 - **Backup cifrato** (AES-256, password scelta dall'utente) e **backup normale**: si salvano dal foglio di condivisione in *iCloud Drive / File / Google Drive*. Ripristino da «Importa».

@@ -12,7 +12,7 @@
 <title>My Daily Closet</title>
 <link rel="manifest" href="manifest.webmanifest">
 
-<link rel="stylesheet" href="styles.css?v=10">
+<link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
 
@@ -130,6 +130,10 @@
                 <button class="btn-outline small" onclick="promptInstallApp()">Installa</button>
             </div>
             <div class="settings-row">
+                <div class="settings-row-text"><strong>Sincronizzazione</strong><span id="syncInfo">Spenta: i dati sono solo su questo dispositivo</span></div>
+                <button class="btn-outline small" onclick="Sync.openSheet()">Gestisci</button>
+            </div>
+            <div class="settings-row">
                 <div class="settings-row-text"><strong>Esporta backup</strong><span id="backupInfo">Armadio, look, viaggi e wishlist in un file</span></div>
                 <button class="btn-outline small" onclick="exportBackup()">Esporta</button>
             </div>
@@ -151,7 +155,7 @@
                 <button class="btn-outline small" onclick="openCredits()">Apri</button>
             </div>
         </div>
-        <p class="privacy-note">Foto e dati restano su questo dispositivo, anche lo Studio lavora qui. Dalla rete arrivano solo il modello dello Studio (una volta) e, se attivi, meteo e ricerca città. <a href="privacy.html">Informativa sulla privacy</a></p>
+        <p class="privacy-note">Foto e dati restano su questo dispositivo, anche lo Studio lavora qui. Dalla rete arrivano solo il modello dello Studio (una volta) e, se attivi, meteo, ricerca città e sincronizzazione (cifrata). <a href="privacy.html">Informativa sulla privacy</a></p>
     </main>
 
     <nav class="tab-bar" id="tabBar" aria-label="Sezioni">
@@ -423,8 +427,9 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="studio.js?v=10"></script>
-<script src="extras.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<script src="studio.js?v=11"></script>
+<script src="extras.js?v=11"></script>
+<script src="app.js?v=11"></script>
+<script src="sync.js?v=11"></script>
 </body>
 </html>

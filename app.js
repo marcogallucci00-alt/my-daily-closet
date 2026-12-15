@@ -252,6 +252,7 @@ async function init(){
     renderMe();
     handleShortcut();
     initExtras();
+    if (typeof Sync !== 'undefined') Sync.init();
     if (window.matchMedia){
         window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
             if ((state.themeMode||'auto') === 'auto') applyTheme('auto');
