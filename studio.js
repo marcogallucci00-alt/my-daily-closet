@@ -252,6 +252,22 @@ const Studio = (() => {
         rctx.drawImage(full, x0, y0, w, h, (outSide-w*scale)/2, (outSide-h*scale)/2, w*scale, h*scale);
         return result.toDataURL('image/png');
     }
+    // Ritaglio già pronto (es. «Copia soggetto» di iPhone): lo centra e lo ritaglia.
+    // Ritorna null se l'immagine non ha trasparenza, cioè se non è un ritaglio.
+    async function normalizeCutout(dataUrl){
+        const img = await loadImage(dataUrl);
+        const probe = Math.min(1, 300 / Math.max(img.width, img.height));
+        const c = canvas(Math.max(1, Math.round(img.width*probe)), Math.max(1, Math.round(img.height*probe)));
+        const ctx = c.getContext('2d', { willReadFrequently:true });
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        const px = ctx.getImageData(0, 0, c.width, c.height).data;
+        let clear = 0;
+        for (let i=3; i<px.length; i+=4) if (px[i] < 250) clear++;
+        if (clear / (px.length/4) < 0.02) return null;
+        const full = canvas(img.width, img.height);
+        full.getContext('2d').drawImage(img, 0, 0);
+        return render({ img }, full);
+    }
     // Colore dominante tra quelli della palette, contando solo i pixel opachi.
     async function dominantColor(dataUrl, palette){
         const img = await loadImage(dataUrl);
@@ -294,5 +310,5 @@ const Studio = (() => {
         if (h >= 300 && h < 345) return 'rosa';
         return s < 0.5 && v > 0.75 ? 'rosa' : 'rosso';
     }
-    return { prepare: oneAtATime(prepare), select: oneAtATime(select), render, dominantColor, release };
+    return { prepare: oneAtATime(prepare), select: oneAtATime(select), render, dominantColor, release, normalizeCutout };
 })();

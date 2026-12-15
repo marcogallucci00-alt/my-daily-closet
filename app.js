@@ -2001,6 +2001,52 @@ async function setUploadedImage(dataUrl){
     updateImportPreview();
     await selectImportCutout();
 }
+// Ritaglio già pronto (incollato): niente analisi, si usa subito.
+async function useReadyCutout(cut){
+    if (!state.currentImage) state.currentImage = cut;
+    state.studioImage = cut;
+    state.importMode = 'studio';
+    document.getElementById('uploadedImage').style.display = 'block';
+    document.getElementById('uploadPlaceholder').style.display = 'none';
+    document.getElementById('studioBar').classList.remove('hidden');
+    document.getElementById('uploadArea').classList.add('has-image');
+    document.getElementById('studioStatus').textContent = 'Ritaglio incollato. I dettagli del capo sono quelli della tua foto.';
+    const color = await Studio.dominantColor(cut, COLOR_PALETTE);
+    if (!state.importColor){ state.importColor = color; renderImportColors(); }
+    updateImportPreview();
+}
+function blobToDataUrl(blob){
+    return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = () => reject(r.error);
+        r.readAsDataURL(blob);
+    });
+}
+async function acceptPastedImage(blob){
+    const dataUrl = await blobToDataUrl(blob);
+    const cut = await Studio.normalizeCutout(dataUrl);
+    if (cut){ await useReadyCutout(cut); showToast('Ritaglio incollato ✓'); }
+    else { await setUploadedImage(dataUrl); }    // foto normale: segue il flusso di sempre
+}
+async function pasteCutout(){
+    try {
+        const items = await navigator.clipboard.read();
+        for (const it of items){
+            const type = it.types.find(t => t.startsWith('image/'));
+            if (type){ await acceptPastedImage(await it.getType(type)); return; }
+        }
+        showToast('Negli appunti non c\'è nessuna immagine. Nelle Foto tieni premuto sul capo e tocca Copia.');
+    } catch(err){
+        console.warn('Incolla non riuscito', err);
+        showToast('Non riesco a leggere gli appunti: tieni premuto sul capo nelle Foto, tocca Copia, poi riprova');
+    }
+}
+document.addEventListener('paste', e => {
+    if (!document.getElementById('importScreen').classList.contains('active')) return;
+    const file = Array.from((e.clipboardData && e.clipboardData.files) || []).find(f => f.type.startsWith('image/'));
+    if (file){ e.preventDefault(); acceptPastedImage(file).catch(() => showToast('Immagine non leggibile')); }
+});
 async function selectImportCutout(){
     const source = state.currentImage;
     if (!source) return;

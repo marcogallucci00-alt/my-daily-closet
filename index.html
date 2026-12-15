@@ -12,7 +12,7 @@
 <title>My Daily Closet</title>
 <link rel="manifest" href="manifest.webmanifest">
 
-<link rel="stylesheet" href="styles.css?v=11">
+<link rel="stylesheet" href="styles.css?v=12">
 </head>
 <body>
 
@@ -292,6 +292,8 @@
                 Libreria
             </button>
         </div>
+        <button class="btn-outline" style="width:100%;margin-top:8px;" onclick="pasteCutout()">📋 Incolla ritaglio</button>
+        <p class="studio-status" style="margin-top:6px;">Su iPhone è il modo migliore: nell'app Foto tieni premuto sul capo e tocca <strong>Copia</strong>, poi torna qui e premi «Incolla ritaglio». È il ritaglio di Apple, preciso e istantaneo.</p>
         <input type="file" class="hidden-input" id="fileInput" accept="image/*" onchange="handleFileSelect(event)">
 
         <label class="field-label">Nome (facoltativo)</label>
@@ -427,9 +429,9 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="studio.js?v=11"></script>
-<script src="extras.js?v=11"></script>
-<script src="app.js?v=11"></script>
-<script src="sync.js?v=11"></script>
+<script src="studio.js?v=12"></script>
+<script src="extras.js?v=12"></script>
+<script src="app.js?v=12"></script>
+<script src="sync.js?v=12"></script>
 </body>
 </html>
