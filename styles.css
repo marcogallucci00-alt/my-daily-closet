@@ -362,3 +362,10 @@ svg{display:block;width:20px;height:20px;}
 .onboarding-btn{width:100%;background:#2A1C2B;color:#FAF6F4;}
 
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important;}}
+
+/* ===== EXTRA ===== */
+.time-input{font:inherit;color:var(--ink);background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:6px 8px;margin-right:10px;}
+.stat-chips{display:flex;gap:10px;margin-bottom:14px;}
+.stat-chip{flex:1;background:var(--surface-2);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:4px;}
+.stat-chip strong{font-family:var(--serif);font-weight:400;font-size:28px;line-height:1;}
+.stat-chip span{font-size:12px;color:var(--text-2);}

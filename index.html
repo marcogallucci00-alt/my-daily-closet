@@ -12,7 +12,7 @@
 <title>My Daily Closet</title>
 <link rel="manifest" href="manifest.webmanifest">
 
-<link rel="stylesheet" href="styles.css?v=9">
+<link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
 
@@ -120,13 +120,22 @@
                 <div class="settings-row-text"><strong>Meteo automatico</strong><span>Le coordinate vengono inviate solo a Open-Meteo</span></div>
                 <button class="toggle-pill" id="weatherToggle" onclick="toggleWeatherSetting()" aria-label="Attiva meteo automatico"><span class="dot"></span></button>
             </div>
+            <div class="settings-row" id="reminderRow" style="display:none;">
+                <div class="settings-row-text"><strong>Promemoria giornaliero</strong><span>Una notifica per creare il look di oggi</span></div>
+                <input type="time" id="reminderTime" class="time-input" value="08:00" onchange="setReminderTime(this.value)" aria-label="Ora del promemoria">
+                <button class="toggle-pill" id="reminderToggle" onclick="toggleReminder()" aria-label="Attiva promemoria"><span class="dot"></span></button>
+            </div>
             <div class="settings-row" id="installRow" style="display:none;">
                 <div class="settings-row-text"><strong>Installa l'app</strong><span>Aggiungila alla schermata Home</span></div>
                 <button class="btn-outline small" onclick="promptInstallApp()">Installa</button>
             </div>
             <div class="settings-row">
-                <div class="settings-row-text"><strong>Esporta backup</strong><span>Armadio, look, viaggi e wishlist in un file</span></div>
+                <div class="settings-row-text"><strong>Esporta backup</strong><span id="backupInfo">Armadio, look, viaggi e wishlist in un file</span></div>
                 <button class="btn-outline small" onclick="exportBackup()">Esporta</button>
+            </div>
+            <div class="settings-row">
+                <div class="settings-row-text"><strong>Backup cifrato</strong><span>Protetto da password: salvalo su iCloud Drive o Google Drive</span></div>
+                <button class="btn-outline small" onclick="exportEncryptedBackup()">Cifra</button>
             </div>
             <div class="settings-row">
                 <div class="settings-row-text"><strong>Importa backup</strong><span>Sostituisce i dati con quelli del file</span></div>
@@ -136,6 +145,10 @@
             <div class="settings-row">
                 <div class="settings-row-text"><strong>Cancella tutti i dati</strong><span>Armadio, look, viaggi e wishlist</span></div>
                 <button class="btn-danger-outline small" onclick="resetAllData()">Cancella</button>
+            </div>
+            <div class="settings-row">
+                <div class="settings-row-text"><strong>Crediti e licenze</strong><span>Versione 1.0</span></div>
+                <button class="btn-outline small" onclick="openCredits()">Apri</button>
             </div>
         </div>
         <p class="privacy-note">Foto e dati restano su questo dispositivo, anche lo Studio lavora qui. Dalla rete arrivano solo il modello dello Studio (una volta) e, se attivi, meteo e ricerca città. <a href="privacy.html">Informativa sulla privacy</a></p>
@@ -213,6 +226,8 @@
 
         <label class="field-label">Nome</label>
         <input class="text-input" id="itemDetailName" maxlength="40">
+        <label class="field-label">Prezzo pagato (facoltativo)</label>
+        <input class="text-input" id="itemDetailPrice" type="text" inputmode="decimal" placeholder="es. 49,90" maxlength="9">
         <label class="field-label">Colore</label>
         <div class="color-swatch-row" id="colorSwatchRow"></div>
         <label class="field-label">Stagione</label>
@@ -234,7 +249,7 @@
 <div class="sheet-modal" id="statsModal" onclick="if(event.target===this) closeStats()">
     <div class="sheet" role="dialog" aria-modal="true" aria-label="Statistiche d'uso">
         <div class="sheet-grabber"></div>
-        <div class="sheet-header"><h3>Statistiche d'uso</h3><button class="round-btn" onclick="closeStats()" aria-label="Chiudi">✕</button></div>
+        <div class="sheet-header"><h3 id="statsTitle">Statistiche d'uso</h3><button class="round-btn" onclick="closeStats()" aria-label="Chiudi">✕</button></div>
         <div id="statsContent"></div>
     </div>
 </div>
@@ -408,7 +423,8 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="studio.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="studio.js?v=10"></script>
+<script src="extras.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

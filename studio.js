@@ -51,29 +51,77 @@ const Studio = (() => {
         if (cache && !cached) await cache.put(url, copy);
         return bytes;
     }
-    function sessions(){
-        if (!sessionsPromise){
-            sessionsPromise = (async () => {
+    // Runtime caricato una volta sola. Il decoder (piccolo) resta in memoria; l'encoder, pesante,
+    // viene creato per ogni foto e rilasciato subito: è questo che teneva occupata la RAM del telefono.
+    let runtimePromise = null;
+    function runtime(){
+        if (!runtimePromise){
+            runtimePromise = (async () => {
                 if (!window.ort) await loadScript(ORT_BASE + (backend === 'webgpu' ? 'ort.webgpu.min.js' : 'ort.wasm.min.js'));
                 ort.env.wasm.wasmPaths = ORT_BASE;
                 ort.env.wasm.numThreads = 1;
-                const create = async model => {
-                    const bytes = await modelBytes(model);
-                    try {
-                        return await ort.InferenceSession.create(bytes, { executionProviders:[backend === 'webgpu' ? 'webgpu' : 'wasm'] });
-                    } catch (e){
-                        if (backend !== 'webgpu') throw e;
-                        backend = 'wasm';
-                        return ort.InferenceSession.create(bytes, { executionProviders:['wasm'] });
-                    }
-                };
-                const encoder = await create(MODELS.encoder);
-                const decoder = await create(MODELS.decoder);
-                return { encoder, decoder };
             })();
+            runtimePromise.catch(() => { runtimePromise = null; });
+        }
+        return runtimePromise;
+    }
+    async function createSession(model, provider){
+        await runtime();
+        const bytes = await modelBytes(model);
+        const opts = { executionProviders:[provider], graphOptimizationLevel:'all' };
+        if (provider === 'wasm'){ opts.enableCpuMemArena = false; opts.enableMemPattern = false; }
+        return ort.InferenceSession.create(bytes, opts);
+    }
+    function sessions(){
+        if (!sessionsPromise){
+            sessionsPromise = createSession(MODELS.decoder, 'wasm').then(decoder => ({ decoder }));
             sessionsPromise.catch(() => { sessionsPromise = null; });
         }
         return sessionsPromise;
+    }
+    async function encode(input){
+        const tensor = () => new ort.Tensor('float32', input, [1,3,SIZE,SIZE]);
+        for (const provider of backend === 'webgpu' ? ['webgpu','wasm'] : ['wasm']){
+            let encoder = null;
+            try {
+                encoder = await createSession(MODELS.encoder, provider);
+                return await encoder.run({ pixel_values: tensor() });
+            } catch (e){
+                console.warn('Encoder su ' + provider + ' non riuscito', e);
+                if (provider === 'wasm') throw e;
+                backend = 'wasm';    // la GPU non ce la fa: da qui in poi solo CPU
+            } finally {
+                if (encoder) { try { await encoder.release(); } catch(_){} }
+            }
+        }
+    }
+    // Libera la memoria dell'ultima foto analizzata.
+    function release(){
+        if (last){
+            try { last.embeddings && last.embeddings.dispose && last.embeddings.dispose(); } catch(_){}
+            try { last.positions && last.positions.dispose && last.positions.dispose(); } catch(_){}
+        }
+        last = null;
+    }
+    // iOS (Apple Vision) e Android (ML Kit): ritaglio del soggetto gratuito, sul dispositivo, in meno di un secondo.
+    function nativePlugin(){
+        return (NATIVE && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SubjectLift) || null;
+    }
+    async function nativeCutout(dataUrl, img){
+        const plugin = nativePlugin();
+        if (!plugin) return null;
+        try {
+            if (!(await plugin.isAvailable()).available) return null;
+            const out = await plugin.cutout({ image: dataUrl.split(',')[1] });
+            if (!out || !out.image) return null;
+            const cut = await loadImage('data:image/png;base64,' + out.image);
+            const mask = canvas(img.width, img.height);
+            mask.getContext('2d').drawImage(cut, 0, 0, img.width, img.height);
+            return mask;
+        } catch (e){
+            console.warn('Ritaglio nativo non riuscito, uso il modello', e);
+            return null;
+        }
     }
     function loadImage(src){
         return new Promise((resolve, reject) => {
@@ -91,13 +139,21 @@ const Studio = (() => {
     // Analizza la foto una volta sola (è il passaggio lento); poi ogni tocco è rapido.
     async function prepare(dataUrl){
         if (last && last.dataUrl === dataUrl) return last;
-        const [{ encoder }, img] = await Promise.all([sessions(), loadImage(dataUrl)]);
+        release();
+        const img = await loadImage(dataUrl);
+        const nativeMask = await nativeCutout(dataUrl, img);
+        if (nativeMask){
+            last = { dataUrl, img, native:true, mask:nativeMask };
+            return last;
+        }
+        await sessions();
         const scale = SIZE / Math.max(img.width, img.height);
         const rw = Math.round(img.width*scale), rh = Math.round(img.height*scale);
         const c = canvas(rw, rh);
         const ctx = c.getContext('2d', { willReadFrequently:true });
         ctx.drawImage(img, 0, 0, rw, rh);
         const px = ctx.getImageData(0, 0, rw, rh).data;
+        c.width = c.height = 0;     // libera subito il canvas di appoggio
         const mean = [0.485,0.456,0.406], std = [0.229,0.224,0.225];
         const input = new Float32Array(3*SIZE*SIZE);    // il resto del quadrato resta a zero
         for (let y=0; y<rh; y++){
@@ -105,22 +161,14 @@ const Studio = (() => {
                 for (let ch=0; ch<3; ch++) input[ch*SIZE*SIZE + y*SIZE + x] = (px[(y*rw+x)*4+ch]/255 - mean[ch]) / std[ch];
             }
         }
-        let out;
-        try {
-            out = await encoder.run({ pixel_values: new ort.Tensor('float32', input, [1,3,SIZE,SIZE]) });
-        } catch (e){
-            if (backend !== 'webgpu') throw e;
-            // la GPU non ce la fa: ripiega sulla CPU e riprova
-            backend = 'wasm'; sessionsPromise = null;
-            const { encoder: cpu } = await sessions();
-            out = await cpu.run({ pixel_values: new ort.Tensor('float32', input, [1,3,SIZE,SIZE]) });
-        }
+        const out = await encode(input);
         last = { dataUrl, img, rw, rh, embeddings: out.image_embeddings, positions: out.image_positional_embeddings };
         return last;
     }
     // points: [{x, y, keep}] con x/y in frazioni della foto. Ritorna un canvas-maschera o null.
     async function select(prep, points){
         if (!points.some(p => p.keep)) return null;
+        if (prep.native) return prep.mask;
         const { decoder } = await sessions();
         const coords = Float32Array.from(points.flatMap(p => [p.x*prep.rw, p.y*prep.rh]));
         const labels = BigInt64Array.from(points.map(p => BigInt(p.keep ? 1 : 0)));
@@ -246,5 +294,5 @@ const Studio = (() => {
         if (h >= 300 && h < 345) return 'rosa';
         return s < 0.5 && v > 0.75 ? 'rosa' : 'rosso';
     }
-    return { prepare: oneAtATime(prepare), select: oneAtATime(select), render, dominantColor };
+    return { prepare: oneAtATime(prepare), select: oneAtATime(select), render, dominantColor, release };
 })();

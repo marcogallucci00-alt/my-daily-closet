@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), out = path.join(root, 'www');
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
-for (const f of ['index.html','styles.css','app.js','studio.js','manifest.webmanifest','privacy.html','icon-192.png','icon-512.png','apple-touch-icon.png'])
+for (const f of ['index.html','styles.css','app.js','studio.js','extras.js','manifest.webmanifest','privacy.html','icon-192.png','icon-512.png','apple-touch-icon.png'])
     fs.copyFileSync(path.join(root, f), path.join(out, f));
 fs.cpSync(path.join(root, 'fonts'), path.join(out, 'fonts'), { recursive: true });
 const dist = path.join(root, 'node_modules', 'onnxruntime-web', 'dist');

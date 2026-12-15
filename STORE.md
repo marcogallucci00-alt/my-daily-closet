@@ -23,3 +23,9 @@ L'app resta una sola base di codice (PWA su GitHub Pages) e viene impacchettata 
 - **Memoria iPhone**: il ritaglio (SlimSAM) è pesante; va misurato sui telefoni meno recenti.
 - **Revisione Apple (4.2)**: un'app che è solo un sito può essere respinta. Aiutano funzioni native: notifiche locali, condivisione nativa, haptics (plugin Capacitor da aggiungere).
 - Il service worker non serve (e non funziona) nell'app nativa: è già escluso dalla build.
+
+## Aggiornamento: ritaglio nativo e funzioni extra
+- **Ritaglio gratuito sul dispositivo**: iPhone con Apple Vision (iOS 17+), Android con Google ML Kit. Se non disponibile (iOS vecchio, web) si usa SlimSAM, ora con la memoria rilasciata a ogni foto.
+- **Da provare su dispositivo vero** (scritti ma non compilabili in Linux): `SubjectLiftPlugin` iOS (in `AppDelegate.swift`, registrato da `MainViewController`) e Android (`SubjectLiftPlugin.java`, dipendenza ML Kit in `build.gradle`).
+- Promemoria giornaliero (notifiche locali), vibrazioni, backup cifrato, prezzi e costo per utilizzo, serie di giorni, crediti e licenze.
+- Android 13+: il permesso notifiche è già nel manifest.

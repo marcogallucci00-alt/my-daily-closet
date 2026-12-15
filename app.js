@@ -70,6 +70,7 @@ function applyItemDefaults(item){
     item.seasons = Array.isArray(item.seasons) ? item.seasons.filter(x => SEASONS.some(z => z.id === x)) : [];
     item.inLaundry = !!item.inLaundry;
     item.favorite = !!item.favorite;
+    item.price = Number.isFinite(+item.price) && +item.price > 0 ? Math.round(+item.price*100)/100 : null;
     return item;
 }
 
@@ -250,6 +251,7 @@ async function init(){
     renderGreeting();
     renderMe();
     handleShortcut();
+    initExtras();
     if (window.matchMedia){
         window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
             if ((state.themeMode||'auto') === 'auto') applyTheme('auto');
@@ -281,6 +283,7 @@ function switchTab(tab){
         document.getElementById(btn).classList.toggle('active', key === tab);
     });
     if (tab === 'me') renderMe();
+    haptic('light');
     window.scrollTo(0, 0);
 }
 function renderGreeting(){
@@ -519,6 +522,7 @@ async function saveOutfit(){
     await dbPut('outfits', { date: dateKey, items: state.outfits[dateKey], layout: state.layouts[dateKey] });
     initCalendar();
     renderRecent();
+    haptic('success');
     showToast('Look salvato ✓');
 }
 function clearOutfitSelection(){
@@ -674,6 +678,7 @@ function openItemDetail(itemId){
     state.detailTags = [...(item.tags||[])];
     document.getElementById('itemDetailImg').src = item.segmentedImage || item.image;
     document.getElementById('itemDetailName').value = item.name;
+    document.getElementById('itemDetailPrice').value = item.price || '';
     syncStudioButtons(item);
     document.getElementById('tiltCard').style.transform = '';
     const favBtn = document.getElementById('itemDetailFavBtn');
@@ -820,6 +825,8 @@ async function saveItemDetail(){
     if (!item) return;
     const newName = document.getElementById('itemDetailName').value.trim();
     item.name = newName || item.name;
+    const price = parseFloat(String(document.getElementById('itemDetailPrice').value).replace(',', '.'));
+    item.price = price > 0 ? Math.round(price*100)/100 : null;
     item.seasons = [...state.detailSeasons];
     item.tags = [...state.detailTags];
     await dbPut('wardrobe', item);
@@ -865,10 +872,17 @@ function openSelector(dataUrl){
                 const prep = await Studio.prepare(dataUrl);
                 if (selector !== current) return;
                 current.prep = prep;
-                setSelectorStatus('Tocca il capo che vuoi ritagliare.');
+                if (prep.native){
+                    current.mask = prep.mask;
+                    drawSelector();
+                    setSelectorStatus('Ritagliato in automatico. Conferma, oppure Annulla per tenere la foto originale.');
+                } else {
+                    setSelectorStatus('Tocca il capo che vuoi ritagliare.');
+                }
             } catch(err){
                 console.error('Studio non disponibile', err);
-                if (selector === current) setSelectorStatus('Studio non disponibile: controlla la connessione, oppure tocca Annulla e usa la foto originale.');
+                Studio.release();
+                if (selector === current) setSelectorStatus('Studio non disponibile (connessione o memoria del telefono): tocca Annulla e usa la foto originale. Se succede spesso, chiudi e riapri l\'app.');
             }
         }, 80);
     });
@@ -877,6 +891,7 @@ function closeSelector(result){
     if (!selector) return;
     const { resolve } = selector;
     selector = null;
+    setTimeout(() => Studio.release(), 0);    // la memoria dell'analisi non serve più
     document.getElementById('selectScreen').classList.remove('active');
     resolve(result || null);
 }
@@ -937,6 +952,7 @@ async function updateSelection(){
 }
 function onSelectorTap(e){
     if (!selector || !selector.prep) return;
+    if (selector.prep.native){ showToast('Ritaglio automatico già pronto: conferma o annulla'); return; }
     const cv = e.currentTarget, box = cv.getBoundingClientRect();
     const x = (e.clientX - box.left) / box.width, y = (e.clientY - box.top) / box.height;
     if (x < 0 || x > 1 || y < 0 || y > 1) return;
@@ -1352,6 +1368,7 @@ function computeWearCounts(){
     return counts;
 }
 function openStats(){
+    document.getElementById('statsTitle').textContent = 'Statistiche d\'uso';
     const counts = computeWearCounts();
     const withCounts = state.wardrobe.map(i => ({ item:i, count: counts[i.id]||0 }));
     const topWorn = withCounts.filter(x=>x.count>0).sort((a,b)=>b.count-a.count).slice(0,5);
@@ -1360,7 +1377,7 @@ function openStats(){
     state.wardrobe.forEach(i => byCategory[i.category] = (byCategory[i.category]||0)+1);
     const maxCatCount = Math.max(1, ...Object.values(byCategory));
 
-    let html = `<p class="field-label">Più indossati</p>`;
+    let html = extraStatsHTML() + `<p class="field-label">Più indossati</p>`;
     if (topWorn.length === 0){
         html += `<p style="font-size:12.5px;color:var(--text-3);margin-bottom:16px;">Nessun outfit salvato ancora.</p>`;
     } else {
@@ -2205,8 +2222,8 @@ async function shareOutfitImage(){
 // ==================== SETTINGS ====================
 function openSettings(){ switchTab('me'); }
 
-function exportBackup(){
-    const payload = {
+function backupPayload(){
+    return {
         exportedAt: new Date().toISOString(),
         version: 3,
         wardrobe: state.wardrobe,
@@ -2215,16 +2232,12 @@ function exportBackup(){
         trips: state.trips,
         wishlist: state.wishlist
     };
-    const blob = new Blob([JSON.stringify(payload)], { type:'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `my-daily-closet-backup-${formatDateKey(new Date())}.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-    showToast('Backup esportato');
+}
+async function exportBackup(){
+    if (await deliverBackup(JSON.stringify(backupPayload()), `my-daily-closet-backup-${formatDateKey(new Date())}.json`)){
+        await markBackupDone();
+        showToast('Backup esportato');
+    }
 }
 function importBackup(event){
     const file = event.target.files[0];
@@ -2233,7 +2246,13 @@ function importBackup(event){
     const reader = new FileReader();
     reader.onload = async e => {
         try {
-            const data = JSON.parse(e.target.result);
+            let data = JSON.parse(e.target.result);
+            if (data.mdcEnc){
+                const pass = prompt('Password del backup:');
+                if (pass === null) return;
+                try { data = await decryptBackup(data, pass); }
+                catch(_){ showToast('Password errata o file danneggiato'); return; }
+            }
             if (!Array.isArray(data.wardrobe) || typeof data.outfits !== 'object') throw new Error('Formato non valido');
             await dbClear('wardrobe');
             await dbClear('outfits');
