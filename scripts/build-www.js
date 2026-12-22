@@ -7,6 +7,8 @@ fs.mkdirSync(out, { recursive: true });
 for (const f of ['index.html','styles.css','app.js','studio.js','extras.js','sync.js','manifest.webmanifest','privacy.html','icon-192.png','icon-512.png','apple-touch-icon.png'])
     fs.copyFileSync(path.join(root, f), path.join(out, f));
 fs.cpSync(path.join(root, 'fonts'), path.join(out, 'fonts'), { recursive: true });
+// I modelli del ritaglio stanno dentro l'app nativa: funziona subito e offline, senza scaricare nulla.
+fs.cpSync(path.join(root, 'models'), path.join(out, 'models'), { recursive: true });
 const dist = path.join(root, 'node_modules', 'onnxruntime-web', 'dist');
 fs.mkdirSync(path.join(out, 'ort'), { recursive: true });
 // Ritaglio su CPU (wasm) e su GPU (webgpu): i file effettivamente usati dal runtime.

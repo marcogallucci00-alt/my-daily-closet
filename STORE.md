@@ -29,3 +29,8 @@ L'app resta una sola base di codice (PWA su GitHub Pages) e viene impacchettata 
 - **Da provare su dispositivo vero** (scritti ma non compilabili in Linux): `SubjectLiftPlugin` iOS (in `AppDelegate.swift`, registrato da `MainViewController`) e Android (`SubjectLiftPlugin.java`, dipendenza ML Kit in `build.gradle`).
 - Promemoria giornaliero (notifiche locali), vibrazioni, backup cifrato, prezzi e costo per utilizzo, serie di giorni, crediti e licenze.
 - Android 13+: il permesso notifiche è già nel manifest.
+
+## Aggiornamento: Studio più affidabile
+- I modelli del ritaglio (SlimSAM, Apache 2.0, 40 MB) sono nel repo in `models/` e serviti dal sito stesso; l'app nativa li include (`npm run build:www`), quindi funziona offline e senza scaricare nulla.
+- Ritaglio **automatico** alla scelta della foto (punto al centro, con prove alternative); poi si può correggere toccando.
+- Il service worker non copia più modelli e runtime nella cache (su iPhone esauriva memoria e spazio); l'errore reale è mostrato nella schermata dello Studio.

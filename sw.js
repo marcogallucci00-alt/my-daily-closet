@@ -1,5 +1,5 @@
-const CACHE_NAME = 'my-daily-closet-shell-v14';
-const SHELL_URLS = ['./', './index.html', './styles.css?v=12', './studio.js?v=12', './extras.js?v=12', './sync.js?v=12', './app.js?v=12', './manifest.webmanifest', './fonts/inter-latin-400-normal.woff2', './fonts/inter-latin-600-normal.woff2', './fonts/instrument-serif-latin-400-normal.woff2', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const CACHE_NAME = 'my-daily-closet-shell-v15';
+const SHELL_URLS = ['./', './index.html', './styles.css?v=13', './studio.js?v=13', './extras.js?v=13', './sync.js?v=13', './app.js?v=13', './manifest.webmanifest', './fonts/inter-latin-400-normal.woff2', './fonts/inter-latin-600-normal.woff2', './fonts/instrument-serif-latin-400-normal.woff2', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
     e.waitUntil(
@@ -19,6 +19,10 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
     if (e.request.method !== 'GET') return;
+    // Solo i file dell'app: modelli (40 MB), runtime e richieste ad altri siti passano diretti,
+    // senza essere copiati nella cache (su iPhone esauriva memoria e spazio).
+    const url = new URL(e.request.url);
+    if (url.origin !== self.location.origin || /\/(models|ort)\//.test(url.pathname) || /\.(onnx|wasm)$/.test(url.pathname)) return;
 
     // Navigazione: rete prima (per vedere subito gli aggiornamenti quando online),
     // cache come fallback solo se offline. Il cache-first usato in precedenza

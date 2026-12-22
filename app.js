@@ -861,7 +861,7 @@ function openSelector(dataUrl){
         setSelectorMode(true);
         const cv = document.getElementById('selectCanvas');
         cv.width = cv.height = 0;
-        setSelectorStatus('Preparo la foto… può richiedere fino a un minuto, resta su questa schermata. La prima volta scarica anche il modello (circa 40 MB).', true);
+        setSelectorStatus('Analizzo la foto… può richiedere fino a un minuto, resta su questa schermata.', true);
         loadImageAsync(dataUrl).then(img => {
             if (selector !== current || !img) return;
             current.img = img;
@@ -870,6 +870,9 @@ function openSelector(dataUrl){
         // lascia disegnare la schermata prima del calcolo, che occupa il telefono
         setTimeout(async () => {
             try {
+                Studio.onProgress((file, frac) => {
+                    if (selector === current) setSelectorStatus(`Scarico il modello dello Studio (solo la prima volta)… ${Math.round(frac*100)}%`, true);
+                });
                 const prep = await Studio.prepare(dataUrl);
                 if (selector !== current) return;
                 current.prep = prep;
@@ -878,12 +881,22 @@ function openSelector(dataUrl){
                     drawSelector();
                     setSelectorStatus('Ritagliato in automatico. Conferma, oppure Annulla per tenere la foto originale.');
                 } else {
-                    setSelectorStatus('Tocca il capo che vuoi ritagliare.');
+                    const auto = await Studio.autoSelect(prep).catch(() => null);
+                    if (selector !== current) return;
+                    if (auto && auto.mask){
+                        current.points = auto.points;
+                        current.mask = auto.mask;
+                        drawSelector();
+                        setSelectorStatus('Ritagliato in automatico. Manca un pezzo? Toccalo. Qualcosa di troppo? Usa Escludi.');
+                    } else {
+                        setSelectorStatus('Tocca il capo che vuoi ritagliare.');
+                    }
                 }
             } catch(err){
                 console.error('Studio non disponibile', err);
                 Studio.release();
-                if (selector === current) setSelectorStatus('Studio non disponibile (connessione o memoria del telefono): tocca Annulla e usa la foto originale. Se succede spesso, chiudi e riapri l\'app.');
+                const why = String((err && err.message) || err || '').slice(0, 90);
+                if (selector === current) setSelectorStatus('Studio non disponibile' + (why ? ' (' + why + ')' : '') + '. Tocca Annulla e usa la foto originale, oppure incolla il ritaglio di Apple. Se succede spesso, chiudi e riapri l\'app.');
             }
         }, 80);
     });

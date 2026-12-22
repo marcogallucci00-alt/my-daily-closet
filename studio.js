@@ -32,23 +32,57 @@ const Studio = (() => {
             document.head.appendChild(s);
         });
     }
+    let progressFn = null;
+    const hex = buf => Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+    // Scarica con avanzamento. Prima dal nostro sito (stesso indirizzo dell'app: veloce, niente reindirizzamenti),
+    // poi, se manca, dall'origine del modello.
+    async function download(urls, label){
+        let lastErr = null;
+        for (const url of urls){
+            for (let attempt = 0; attempt < 2; attempt++){
+                try {
+                    const res = await fetch(url, { cache:'no-store' });
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    const total = Number(res.headers.get('Content-Length')) || 0;
+                    if (!res.body || !total){ return await res.arrayBuffer(); }
+                    const reader = res.body.getReader();
+                    const out = new Uint8Array(total);
+                    let got = 0;
+                    for (;;){
+                        const { done, value } = await reader.read();
+                        if (done) break;
+                        if (got + value.length > total) throw new Error('dimensione inattesa');
+                        out.set(value, got); got += value.length;
+                        if (progressFn) progressFn(label, got / total);
+                    }
+                    if (got !== total) throw new Error('download incompleto');
+                    return out.buffer;
+                } catch (e){ lastErr = e; }
+            }
+        }
+        throw new Error('Modello non scaricabile (' + (lastErr && lastErr.message || 'errore di rete') + ')');
+    }
+    async function checkedHash(bytes, sha){
+        if (!(window.crypto && crypto.subtle)) return true;
+        return hex(await crypto.subtle.digest('SHA-256', bytes)) === sha;
+    }
     async function modelBytes([file, sha]){
-        const url = REPO + file;
-        const cache = window.caches ? await caches.open('studio-models') : null;
-        let res = cache ? await cache.match(url) : null;
-        const cached = !!res;
-        if (!res){
-            res = await fetch(url);
-            if (!res.ok) throw new Error('Modello non scaricabile');
+        const local = new URL('models/' + file, document.baseURI).href;
+        const cache = window.caches ? await caches.open('studio-models').catch(() => null) : null;
+        if (cache){
+            try {
+                const hit = await cache.match(local);
+                if (hit){
+                    const bytes = await hit.arrayBuffer();
+                    if (await checkedHash(bytes, sha)) return bytes;
+                    await cache.delete(local);      // copia rovinata: si riscarica
+                }
+            } catch(_){}
         }
-        const copy = res.clone();
-        const bytes = await res.arrayBuffer();
-        if (window.crypto && crypto.subtle){
-            const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)))
-                .map(b => b.toString(16).padStart(2,'0')).join('');
-            if (hash !== sha) throw new Error('Modello non integro');
-        }
-        if (cache && !cached) await cache.put(url, copy);
+        const bytes = await download([local, REPO + file], file);
+        if (!(await checkedHash(bytes, sha))) throw new Error('Modello non integro, riprova');
+        // il salvataggio in cache è un di più: se il telefono non ha spazio non deve far fallire il ritaglio
+        if (cache){ try { await cache.put(local, new Response(bytes.slice(0))); } catch(_){} }
         return bytes;
     }
     // Runtime caricato una volta sola. Il decoder (piccolo) resta in memoria; l'encoder, pesante,
@@ -224,6 +258,28 @@ const Studio = (() => {
         fctx.putImageData(pixels, 0, 0);
         return full;
     }
+    // Ritaglio automatico: prova qualche punto al centro della foto e tiene il primo risultato plausibile
+    // (né un francobollo né tutta la foto). Ogni prova costa una frazione di secondo.
+    async function autoSelect(prep){
+        if (prep.native) return { points:[], mask: prep.mask };
+        const tries = [[.5,.5],[.5,.42],[.5,.6],[.42,.5],[.58,.5],[.5,.33],[.5,.7]];
+        let best = null;
+        for (const [x, y] of tries){
+            const points = [{ x, y, keep:true }];
+            const mask = await select(prep, points);
+            if (!mask) continue;
+            const c = canvas(48, 48);
+            const cx = c.getContext('2d', { willReadFrequently:true });
+            cx.drawImage(mask, 0, 0, 48, 48);
+            const d = cx.getImageData(0, 0, 48, 48).data;
+            let on = 0;
+            for (let i=3; i<d.length; i+=4) if (d[i] > 128) on++;
+            const cover = on / (48*48);
+            if (cover >= 0.06 && cover <= 0.88) return { points, mask };
+            if (!best) best = { points, mask };
+        }
+        return best;
+    }
     // Applica la maschera e restituisce un PNG trasparente, ritagliato e centrato.
     function render(prep, mask){
         const { img } = prep;
@@ -310,5 +366,5 @@ const Studio = (() => {
         if (h >= 300 && h < 345) return 'rosa';
         return s < 0.5 && v > 0.75 ? 'rosa' : 'rosso';
     }
-    return { prepare: oneAtATime(prepare), select: oneAtATime(select), render, dominantColor, release, normalizeCutout };
+    return { prepare: oneAtATime(prepare), select: oneAtATime(select), render, dominantColor, release, normalizeCutout, autoSelect: oneAtATime(autoSelect), onProgress: fn => { progressFn = fn; } };
 })();
