@@ -27,7 +27,7 @@ npx cap open ios
 In Xcode:
 1. A sinistra clicca **App** (icona blu in alto) → scheda **Signing & Capabilities**.
 2. **Team**: scegli il tuo Apple ID (Add an Account… se non c'è).
-3. **Bundle Identifier**: lascia `app.mydailycloset` (se Xcode dice che è già usato, aggiungi un suffisso tuo, es. `app.mydailycloset.marco`).
+3. **Bundle Identifier**: lascia `com.marcogallucci.xcloset` (se Xcode dice che è già usato, aggiungi un suffisso tuo, es. `com.marcogallucci.xcloset.marco`).
 
 ## 4. Prova sul tuo iPhone
 1. Collega l'iPhone al Mac con il cavo e sbloccalo («Autorizza questo computer»).

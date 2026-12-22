@@ -1,4 +1,4 @@
-// Server di sincronizzazione di My Daily Closet (Cloudflare Worker + D1).
+// Server di sincronizzazione di XCloset (Cloudflare Worker + D1).
 // Non ci sono account né login: ogni utente ha un codice casuale che resta sui suoi dispositivi.
 // Il server riceve solo dati già cifrati sul dispositivo e non può leggerli.
 const MAX_BODY = 6 * 1024 * 1024;       // per richiesta

@@ -40,7 +40,7 @@ async function applyReminder(cfg){
     await ln.schedule({ notifications:[{
         id: 1,
         title: 'Cosa indossi oggi?',
-        body: 'Apri My Daily Closet e crea il look di oggi ✨',
+        body: 'Apri XCloset e crea il look di oggi ✨',
         schedule: { on:{ hour, minute }, allowWhileIdle:true }
     }] });
 }
@@ -83,7 +83,7 @@ async function nativeShare(file, title, text){
             r.readAsDataURL(file);
         });
         const written = await fs.writeFile({ path: file.name, data, directory: 'CACHE' });
-        await share.share({ title: title || 'My Daily Closet', text: text || undefined, url: written.uri, dialogTitle: title || 'Condividi' });
+        await share.share({ title: title || 'XCloset', text: text || undefined, url: written.uri, dialogTitle: title || 'Condividi' });
         return 'done';
     } catch(err){
         if (/cancel/i.test(String(err && (err.message || err)))) return 'cancel';
@@ -126,13 +126,13 @@ function setupBackButton(){
 // ---------- backup: consegna del file e cifratura ----------
 async function deliverBackup(text, filename){
     const file = new File([text], filename, { type:'application/json' });
-    const viaApp = await nativeShare(file, 'Backup My Daily Closet');
+    const viaApp = await nativeShare(file, 'Backup XCloset');
     if (viaApp === 'done') return true;
     if (viaApp === 'cancel') return false;
     // sul telefono il foglio di condivisione permette "Salva su File" (iCloud Drive, Google Drive…)
     if (navigator.canShare && navigator.canShare({ files:[file] })){
         try {
-            await navigator.share({ files:[file], title:'Backup My Daily Closet' });
+            await navigator.share({ files:[file], title:'Backup XCloset' });
             return true;
         } catch(err){
             if (err && err.name === 'AbortError') return false;

@@ -1777,7 +1777,7 @@ async function buildTripCanvas(trip){
     ctx.font = '600 15px Inter, sans-serif';
     ctx.fillText(`📍 ${trip.destination||'—'}  ·  ${formatDateIt(trip.startDate)} - ${formatDateIt(trip.endDate)}`, padding, 74);
     ctx.font = '600 13px Inter, sans-serif';
-    ctx.fillText('My Daily Closet', padding, 98);
+    ctx.fillText('XCloset', padding, 98);
 
     const images = await Promise.all(packedItems.map(i => loadImageAsync(i.segmentedImage||i.image)));
     const drawCheckRow = (y, label, checked, img) => {
@@ -2237,7 +2237,7 @@ async function buildOutfitCanvas(){
     ctx.fillRect(0, 0, 1080, 1440);
     ctx.fillStyle = SHARE_COLORS.ink;
     ctx.font = '72px "Instrument Serif", serif';
-    ctx.fillText('My Daily Closet', 90, 120);
+    ctx.fillText('XCloset', 90, 120);
     ctx.fillStyle = SHARE_COLORS.textSoft;
     ctx.font = '600 28px Inter, sans-serif';
     ctx.fillText(`${state.selectedDate.getDate()} ${MONTHS_IT[state.selectedDate.getMonth()]} ${state.selectedDate.getFullYear()}`, 90, 168);
@@ -2276,11 +2276,11 @@ async function shareOutfitImage(){
     canvas.toBlob(async (blob) => {
         if (!blob){ showToast('Errore nella generazione dell\'immagine'); return; }
         const file = new File([blob], filename, { type:'image/png' });
-        const viaApp = await nativeShare(file, 'My Daily Closet', 'Il mio outfit di oggi');
+        const viaApp = await nativeShare(file, 'XCloset', 'Il mio outfit di oggi');
         if (viaApp) return;
         if (navigator.canShare && navigator.canShare({ files:[file] })){
             try {
-                await navigator.share({ files:[file], title:'My Daily Closet', text:'Il mio outfit di oggi' });
+                await navigator.share({ files:[file], title:'XCloset', text:'Il mio outfit di oggi' });
                 return;
             } catch(err){
                 if (err && err.name === 'AbortError') return;

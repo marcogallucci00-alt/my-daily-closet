@@ -75,18 +75,22 @@ async function shoot(browser, name, vw, vh, dpr, shots){
   await ctx.close();
 }
 
-async function feature(browser){
+async function feature(browser, lang){
+  const t = lang === 'en'
+    ? { h: 'Your wardrobe,<br><i style="color:#CF4F77">in your pocket.</i>', p: 'Snap your clothes, build outfits and pack your suitcase.', f: 'play-feature-graphic-en-1024x500.png' }
+    : { h: 'Il tuo armadio,<br><i style="color:#CF4F77">in tasca.</i>', p: 'Ritaglia i capi con una foto, componi i look e prepara la valigia.', f: 'play-feature-graphic-1024x500.png' };
   const page = await browser.newPage({ viewport: { width: 1024, height: 500 }, deviceScaleFactor: 1 });
   await page.goto('http://localhost:8123/index.html'); await page.waitForTimeout(600);
   await page.setContent(`<html><head><link rel="stylesheet" href="http://localhost:8123/styles.css"></head><body style="margin:0;width:1024px;height:500px;overflow:hidden;background:linear-gradient(120deg,#FDE8EF 0%,#F4E9FA 55%,#FAF6F4 100%);position:relative;font-family:Inter,sans-serif">
-    <div style="position:absolute;left:70px;top:120px;width:520px">
-      <div style="font-family:'Instrument Serif',serif;font-size:76px;line-height:.98;color:#2A1C2B">Il tuo armadio,<br><i style="color:#CF4F77">in tasca.</i></div>
-      <div style="margin-top:22px;font-size:23px;line-height:1.4;color:#6E5B6D">Ritaglia i capi con una foto, componi i look e prepara la valigia.</div>
+    <div style="position:absolute;left:70px;top:92px;width:540px">
+      <div style="font-size:22px;font-weight:700;letter-spacing:.18em;color:#9C8A9A;margin-bottom:18px">XCLOSET</div>
+      <div style="font-family:'Instrument Serif',serif;font-size:74px;line-height:.98;color:#2A1C2B">${t.h}</div>
+      <div style="margin-top:22px;font-size:23px;line-height:1.4;color:#6E5B6D">${t.p}</div>
     </div>
     <img src="http://localhost:8123/icon-512.png" style="position:absolute;right:90px;top:90px;width:320px;height:320px;border-radius:72px;box-shadow:0 30px 60px rgba(120,60,90,.25)">
   </body></html>`);
   await page.waitForTimeout(900);
-  await page.screenshot({ path: path.join(OUT, 'play-feature-graphic-1024x500.png') });
+  await page.screenshot({ path: path.join(OUT, t.f) });
   await page.close();
 }
 
@@ -94,6 +98,7 @@ async function feature(browser){
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
   await shoot(browser, 'iphone-6.9', 440, 956, 3);     // 1320x2868 (App Store 6,9")
   await shoot(browser, 'android', 432, 864, 2.5);      // 1080x2160 (Google Play)
-  await feature(browser);
+  await feature(browser, 'it');
+  await feature(browser, 'en');
   await browser.close();
 })();

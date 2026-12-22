@@ -3,7 +3,7 @@
 ## Il modo più veloce: installare il file APK
 1. Sul telefono apri il file `MyDailyCloset-debug.apk` (te lo mando in chat, oppure lo ricompili con i passi sotto).
 2. Android chiede di consentire l'installazione da quella app (Chrome/File/Drive): attiva «Consenti da questa fonte», poi **Installa**. Se compare «Play Protect», tocca «Installa comunque» (è normale per un'app non ancora pubblicata).
-3. Apri **My Daily Closet**. Il ritaglio dei capi è quello di Google (ML Kit): la prima volta Google Play Services può scaricare il suo modello (serve internet).
+3. Apri **XCloset**. Il ritaglio dei capi è quello di Google (ML Kit): la prima volta Google Play Services può scaricare il suo modello (serve internet).
 
 ## Ricompilare dal Mac
 ```

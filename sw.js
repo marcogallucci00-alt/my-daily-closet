@@ -1,5 +1,5 @@
-const CACHE_NAME = 'my-daily-closet-shell-v21';
-const SHELL_URLS = ['./', './index.html', './styles.css?v=19', './studio.js?v=19', './extras.js?v=19', './sync.js?v=19', './app.js?v=19', './manifest.webmanifest', './fonts/inter-latin-400-normal.woff2', './fonts/inter-latin-600-normal.woff2', './fonts/instrument-serif-latin-400-normal.woff2', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const CACHE_NAME = 'my-daily-closet-shell-v22';
+const SHELL_URLS = ['./', './index.html', './styles.css?v=20', './studio.js?v=20', './extras.js?v=20', './sync.js?v=20', './app.js?v=20', './manifest.webmanifest', './fonts/inter-latin-400-normal.woff2', './fonts/inter-latin-600-normal.woff2', './fonts/instrument-serif-latin-400-normal.woff2', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
     e.waitUntil(

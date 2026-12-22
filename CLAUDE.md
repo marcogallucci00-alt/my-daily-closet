@@ -1,4 +1,4 @@
-# My Daily Closet: regole del progetto
+# XCloset: regole del progetto
 - Rispondi all'utente in italiano, in modo breve e diretto.
 - App vanilla JS senza build: `index.html`, `styles.css`, `app.js`, `studio.js` (ritaglio), `extras.js` (backup, promemoria, statistiche), `sw.js`. Dati in IndexedDB (`DB_VERSION` 3): non cambiare lo schema senza migrazione non distruttiva. Nuovi campi opzionali sugli oggetti vanno bene (es. `price`).
 - A ogni modifica di css/js aumenta `?v=` in `index.html` e `sw.js` e `CACHE_NAME` in `sw.js`.

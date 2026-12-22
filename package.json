@@ -2,7 +2,7 @@
   "name": "my-daily-closet",
   "version": "1.0.0",
   "private": true,
-  "description": "My Daily Closet: armadio virtuale (PWA + app iOS/Android via Capacitor)",
+  "description": "XCloset: armadio virtuale (PWA + app iOS/Android via Capacitor)",
   "scripts": {
     "build:www": "node scripts/build-www.js",
     "cap:add:ios": "npx cap add ios",

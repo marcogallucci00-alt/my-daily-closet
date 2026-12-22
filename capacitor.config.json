@@ -1,6 +1,6 @@
 {
-  "appId": "app.mydailycloset",
-  "appName": "My Daily Closet",
+  "appId": "com.marcogallucci.xcloset",
+  "appName": "XCloset",
   "webDir": "www",
   "ios": { "contentInset": "never" },
   "server": { "androidScheme": "https" }

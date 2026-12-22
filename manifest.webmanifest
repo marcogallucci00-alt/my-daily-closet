@@ -1,6 +1,6 @@
 {
-  "name": "My Daily Closet",
-  "short_name": "Daily Closet",
+  "name": "XCloset",
+  "short_name": "XCloset",
   "description": "Il tuo armadio virtuale: importa i tuoi vestiti, componi l'outfit e pianifica ogni giorno sul calendario.",
   "start_url": "./index.html",
   "scope": "./",

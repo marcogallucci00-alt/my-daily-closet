@@ -4,7 +4,7 @@ android {
     namespace "app.mydailycloset"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "app.mydailycloset"
+        applicationId "com.marcogallucci.xcloset"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
