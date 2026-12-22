@@ -2065,6 +2065,13 @@ document.addEventListener('paste', e => {
 async function selectImportCutout(){
     const source = state.currentImage;
     if (!source) return;
+    if (Studio.level() === 'off' && !Studio.hasNative()){
+        // niente analisi automatica qui: foto originale, oppure ritaglio incollato
+        state.importMode = state.studioImage ? 'studio' : 'original';
+        document.getElementById('studioStatus').textContent = 'Per ritagliare il capo: nelle Foto tieni premuto sul capo, tocca Copia, poi qui «Incolla ritaglio». Nell\'app per iPhone e Android il ritaglio è automatico.';
+        updateImportPreview();
+        return;
+    }
     const cut = await openSelector(source);
     if (state.currentImage !== source) return;   // nel frattempo è stata scelta un'altra foto
     const status = document.getElementById('studioStatus');

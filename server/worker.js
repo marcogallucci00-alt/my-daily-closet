@@ -6,6 +6,8 @@ const MAX_BLOB = 1_000_000;             // per riga (D1 accetta 2 MB)
 const MAX_OWNER_BYTES = 150 * 1024 * 1024;
 const MAX_OWNERS = 20000;
 const PULL_BYTES = 3 * 1024 * 1024;
+const VERSION = 2;
+const IDLE_DAYS = 400;                  // gli utenti mai tornati da oltre 400 giorni vengono eliminati
 
 const CORS = {
     'Access-Control-Allow-Origin': '*',
@@ -57,6 +59,9 @@ async function handleSync(request, env) {
     if (auth.error) return auth.error;
     const owner = auth.id;
     const changes = Array.isArray(body.changes) ? body.changes : [];
+    const now = Date.now();
+    // segna l'ultimo accesso (al massimo una scrittura al giorno per utente)
+    await env.DB.prepare('UPDATE owners SET last_seen = ? WHERE id = ? AND last_seen < ?').bind(now, owner, now - 86400000).run();
 
     if (changes.length) {
         const used = await env.DB.prepare('SELECT COALESCE(SUM(LENGTH(blob)),0) AS b FROM records WHERE owner = ?').bind(owner).first();
@@ -68,7 +73,8 @@ async function handleSync(request, env) {
             const n = Number.isInteger(c.n) && c.n >= 1 && c.n <= 64 ? c.n : 1;
             const blob = typeof c.blob === 'string' ? c.blob : '';
             if (blob.length > MAX_BLOB) return json({ error: 'record troppo grande' }, 413);
-            const updatedAt = Number.isFinite(c.u) ? Math.floor(c.u) : 0;
+            // una data nel futuro vincerebbe per sempre sulle modifiche vere: la si riporta a oggi
+            const updatedAt = Number.isFinite(c.u) ? Math.min(Math.floor(c.u), now + 86400000) : 0;
             incoming += blob.length;
             statements.push(env.DB.prepare('UPDATE owners SET seq = seq + 1 WHERE id = ?').bind(owner));
             statements.push(env.DB.prepare(
@@ -115,13 +121,29 @@ async function handleDelete(request, env) {
 }
 
 export default {
+    // ogni domenica: elimina chi non si collega da oltre IDLE_DAYS giorni (e i suoi dati)
+    async scheduled(event, env) {
+        const cutoff = Date.now() - IDLE_DAYS * 86400000;
+        const old = await env.DB.prepare('SELECT id FROM owners WHERE MAX(last_seen, created_at) < ? LIMIT 200').bind(cutoff).all();
+        for (const o of old.results) {
+            await env.DB.batch([
+                env.DB.prepare('DELETE FROM records WHERE owner = ?').bind(o.id),
+                env.DB.prepare('DELETE FROM owners WHERE id = ?').bind(o.id)
+            ]);
+        }
+    },
     async fetch(request, env) {
         if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
         const { pathname } = new URL(request.url);
+        if (env.RL && pathname.startsWith('/v1/') && pathname !== '/v1/health') {
+            const key = request.headers.get('X-Sync-Id') || request.headers.get('CF-Connecting-IP') || 'anon';
+            const { success } = await env.RL.limit({ key });
+            if (!success) return json({ error: 'troppe richieste, riprova tra poco' }, 429);
+        }
         try {
             if (pathname === '/v1/sync' && request.method === 'POST') return await handleSync(request, env);
             if (pathname === '/v1/account' && request.method === 'DELETE') return await handleDelete(request, env);
-            if (pathname === '/' || pathname === '/v1/health') return json({ ok: true, service: 'my-daily-closet-sync' });
+            if (pathname === '/' || pathname === '/v1/health') return json({ ok: true, service: 'my-daily-closet-sync', version: VERSION });
             return json({ error: 'non trovato' }, 404);
         } catch (err) {
             return json({ error: 'errore del server' }, 500);

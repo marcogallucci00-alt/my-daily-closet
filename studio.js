@@ -65,8 +65,9 @@ const Studio = (() => {
     })();
     const stage = name => store.set('studioStage', name);
     function level(){
-        const saved = store.get('studioLevel') || (isPhone ? 'tiny' : 'sam');
-        return (NATIVE || isPhone) && saved === 'sam' ? 'tiny' : saved;    // l'app nativa non include il modello pesante
+        if (isPhone && !NATIVE) return 'off';     // nel browser del telefono l'analisi chiudeva la pagina: solo nell'app
+        const saved = store.get('studioLevel') || (NATIVE ? 'silueta' : 'sam');
+        return NATIVE && saved === 'sam' ? 'silueta' : saved;    // l'app nativa non include il modello pesante
     }
     let progressFn = null;
     const hex = buf => Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
@@ -485,5 +486,5 @@ const Studio = (() => {
         if (h >= 300 && h < 345) return 'rosa';
         return s < 0.5 && v > 0.75 ? 'rosa' : 'rosso';
     }
-    return { prepare: oneAtATime(prepare), select: oneAtATime(select), render, dominantColor, release, normalizeCutout, autoSelect: oneAtATime(autoSelect), notice: () => { const n = downgradeNotice; downgradeNotice = ''; return n; }, level, onProgress: fn => { progressFn = fn; } };
+    return { prepare: oneAtATime(prepare), select: oneAtATime(select), render, dominantColor, release, normalizeCutout, autoSelect: oneAtATime(autoSelect), hasNative: () => !!nativePlugin(), notice: () => { const n = downgradeNotice; downgradeNotice = ''; return n; }, level, onProgress: fn => { progressFn = fn; } };
 })();

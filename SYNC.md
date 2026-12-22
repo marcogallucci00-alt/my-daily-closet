@@ -9,6 +9,8 @@
 - Limiti del server: 150 MB per utente, 20.000 utenti, record fino a ~1 MB per pezzo. Piano gratuito Cloudflare: 5 GB di database totale e 100.000 scritture/giorno.
 - Aggiornare il server: `cd server`, poi il comando di pubblicazione via API Cloudflare (stesso metodo usato la prima volta: PUT del Worker con il binding D1 `DB`).
 
+**Protezioni del server (v2)**: limite di richieste per utente, date future riportate a oggi (non possono bloccare le modifiche vere), pulizia automatica ogni domenica degli utenti inattivi da 400 giorni, versione consultabile su `/v1/health`. Il limitatore di richieste di Cloudflare è configurato ma non ne ho verificato l'effetto in test: va considerato indicativo.
+
 **Limiti noti**: chi perde il codice e tutti i dispositivi perde i dati online (è il prezzo di nessun login). Se due dispositivi modificano lo stesso record insieme, vince l'ultimo.
 
 ---
