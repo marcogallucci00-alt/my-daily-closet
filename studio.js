@@ -175,21 +175,31 @@ const Studio = (() => {
         last = null;
     }
     // iOS (Apple Vision) e Android (ML Kit): ritaglio del soggetto gratuito, sul dispositivo, in meno di un secondo.
-    function nativePlugin(){
-        return (NATIVE && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SubjectLift) || null;
+    let nativeError = '';
+    function nativeSubject(){
+        return (NATIVE && typeof window.nativePlugin === 'function' && window.nativePlugin('SubjectLift')) || null;
     }
+    // iOS (Apple Vision) e Android (ML Kit): ritaglio del soggetto gratuito, sul dispositivo, in meno di un secondo.
     async function nativeCutout(dataUrl, img){
-        const plugin = nativePlugin();
-        if (!plugin) return null;
+        const plugin = nativeSubject();
+        if (!plugin){ nativeError = NATIVE ? 'plugin non collegato' : ''; return null; }
         try {
-            if (!(await plugin.isAvailable()).available) return null;
-            const out = await plugin.cutout({ image: dataUrl.split(',')[1] });
-            if (!out || !out.image) return null;
+            if (!(await plugin.isAvailable()).available){ nativeError = 'non disponibile su questo telefono'; return null; }
+            // la foto viene ridisegnata e salvata di nuovo: così l'orientamento è quello che vedi (niente dati EXIF)
+            const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+            const c = canvas(Math.max(1, Math.round(img.width*scale)), Math.max(1, Math.round(img.height*scale)));
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            const clean = c.toDataURL('image/jpeg', 0.92);
+            c.width = c.height = 0;
+            const out = await plugin.cutout({ image: clean.split(',')[1] });
+            if (!out || !out.image){ nativeError = 'risposta vuota'; return null; }
             const cut = await loadImage('data:image/png;base64,' + out.image);
             const mask = canvas(img.width, img.height);
             mask.getContext('2d').drawImage(cut, 0, 0, img.width, img.height);
+            nativeError = '';
             return mask;
         } catch (e){
+            nativeError = String((e && (e.message || e.errorMessage)) || e).slice(0, 80);
             console.warn('Ritaglio nativo non riuscito, uso il modello', e);
             return null;
         }
@@ -486,5 +496,5 @@ const Studio = (() => {
         if (h >= 300 && h < 345) return 'rosa';
         return s < 0.5 && v > 0.75 ? 'rosa' : 'rosso';
     }
-    return { prepare: oneAtATime(prepare), select: oneAtATime(select), render, dominantColor, release, normalizeCutout, autoSelect: oneAtATime(autoSelect), hasNative: () => !!nativePlugin(), notice: () => { const n = downgradeNotice; downgradeNotice = ''; return n; }, level, onProgress: fn => { progressFn = fn; } };
+    return { prepare: oneAtATime(prepare), select: oneAtATime(select), render, dominantColor, release, normalizeCutout, autoSelect: oneAtATime(autoSelect), hasNative: () => !!nativeSubject(), nativeError: () => nativeError, notice: () => { const n = downgradeNotice; downgradeNotice = ''; return n; }, level, onProgress: fn => { progressFn = fn; } };
 })();

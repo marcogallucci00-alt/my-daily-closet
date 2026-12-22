@@ -2,8 +2,19 @@
 // Vibrazioni, promemoria giornaliero, backup cifrato e statistiche di valore.
 // Caricato prima di app.js: usa gli oggetti globali di app.js solo quando vengono chiamate le funzioni.
 
+// Nell'app i plugin nativi vanno collegati con registerPlugin: senza, Capacitor.Plugins resta vuoto.
+const __plugins = {};
 function nativePlugin(name){
-    return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins[name]) || null;
+    const cap = window.Capacitor;
+    if (!cap || !(cap.isNativePlatform && cap.isNativePlatform())) return null;
+    if (__plugins[name]) return __plugins[name];
+    try {
+        if (cap.isPluginAvailable && cap.isPluginAvailable(name)){
+            __plugins[name] = (cap.Plugins && cap.Plugins[name]) || cap.registerPlugin(name);
+            return __plugins[name];
+        }
+    } catch(err){ console.warn('Plugin non collegato', name, err); }
+    return null;
 }
 function isNativeApp(){
     return location.protocol === 'capacitor:' || !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());

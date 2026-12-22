@@ -879,7 +879,7 @@ function openSelector(dataUrl){
                 if (prep.native){
                     current.mask = prep.mask;
                     drawSelector();
-                    setSelectorStatus('Ritagliato in automatico. Conferma, oppure Annulla per tenere la foto originale.');
+                    setSelectorStatus('Ritagliato in automatico' + (prep.light && Studio.nativeError() ? ' (metodo di riserva: ' + Studio.nativeError() + ')' : '') + '. Conferma, oppure Annulla per tenere la foto originale.');
                     const note = Studio.notice();
                     if (note) showToast(note);
                 } else {
