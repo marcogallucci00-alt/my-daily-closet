@@ -8,11 +8,12 @@ for (const f of ['index.html','styles.css','app.js','studio.js','extras.js','syn
     fs.copyFileSync(path.join(root, f), path.join(out, f));
 fs.cpSync(path.join(root, 'fonts'), path.join(out, 'fonts'), { recursive: true });
 // I modelli del ritaglio stanno dentro l'app nativa: funziona subito e offline, senza scaricare nulla.
-fs.cpSync(path.join(root, 'models'), path.join(out, 'models'), { recursive: true });
+// L'app nativa usa Apple Vision / ML Kit e, in riserva, i modelli leggeri: il modello pesante (SlimSAM) resta solo per il web da computer.
+fs.cpSync(path.join(root, 'models'), path.join(out, 'models'), { recursive: true, filter: src => !/(vision_encoder|prompt_encoder_mask_decoder)\.onnx$/.test(src) });
 const dist = path.join(root, 'node_modules', 'onnxruntime-web', 'dist');
 fs.mkdirSync(path.join(out, 'ort'), { recursive: true });
 // Ritaglio su CPU (wasm) e su GPU (webgpu): i file effettivamente usati dal runtime.
-for (const f of ['ort.wasm.min.js','ort.webgpu.min.js','ort-wasm-simd-threaded.wasm','ort-wasm-simd-threaded.mjs','ort-wasm-simd-threaded.jsep.wasm','ort-wasm-simd-threaded.jsep.mjs']) {
+for (const f of ['ort.wasm.min.js','ort-wasm-simd-threaded.wasm','ort-wasm-simd-threaded.mjs']) {
     const src = path.join(dist, f);
     if (!fs.existsSync(src)) { console.error('Manca ' + f + ': esegui prima "npm install"'); process.exit(1); }
     fs.copyFileSync(src, path.join(out, 'ort', f));

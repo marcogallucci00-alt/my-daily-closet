@@ -11,6 +11,11 @@ const Studio = (() => {
         encoder: ['vision_encoder.onnx', '9f8433273a6750b587779baa0cf5508111001bf7e7acfcf585d370139fd366d0'],
         decoder: ['prompt_encoder_mask_decoder.onnx', 'f4514391764fbd56e08e119060d874ecd7d52994bfb1968af159e12d4943b5bb']
     };
+    const LIGHT = {
+        silueta: ['silueta.onnx', '75da6c8d2f8096ec743d071951be73b4a8bc7b3e51d9a6625d63644f90ffeedb'],   // U2-Net ridotto, 44 MB
+        tiny: ['u2netp.onnx', '309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8']        // U2-Net piccolo, 4,5 MB
+    };
+    const LIGHT_SIZE = 320;
     const SIZE = 1024, LOW = 256;
     let sessionsPromise = null;
     let backend = (typeof navigator !== 'undefined' && navigator.gpu) ? 'webgpu' : 'wasm';  // GPU se c'è, altrimenti CPU
@@ -31,6 +36,35 @@ const Studio = (() => {
             s.onerror = () => { s.remove(); reject(new Error('Runtime non raggiungibile')); };
             document.head.appendChild(s);
         });
+    }
+    // ---- scelta del metodo, dal più preciso al più leggero: sam (PC) > silueta > tiny > off ----
+    const LEVELS = ['sam', 'silueta', 'tiny', 'off'];
+    const store = {
+        get: k => { try { return localStorage.getItem(k); } catch(_){ return null; } },
+        set: (k, v) => { try { localStorage.setItem(k, v); } catch(_){} },
+        del: k => { try { localStorage.removeItem(k); } catch(_){} }
+    };
+    const isPhone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/i.test(navigator.platform));
+    let downgradeNotice = '';
+    (function detectCrash(){
+        // se l'ultima analisi non è finita, la pagina è stata chiusa dal sistema (memoria): scende di un livello
+        const unfinished = store.get('studioRun');
+        if (unfinished){
+            const at = Math.max(LEVELS.indexOf(unfinished), LEVELS.indexOf(store.get('studioLevel') || 'sam'));
+            const next = LEVELS[Math.min(at + 1, LEVELS.length - 1)];
+            store.set('studioLevel', next);
+            store.del('studioRun');
+            downgradeNotice = next === 'off'
+                ? 'Lo Studio automatico si è chiuso per memoria: su questo telefono usa «Incolla ritaglio» o la foto originale.'
+                : 'Lo Studio si era chiuso per memoria: ora uso un metodo più leggero.';
+        }
+        const clear = () => store.del('studioRun');
+        window.addEventListener('pagehide', clear);
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') clear(); });
+    })();
+    function level(){
+        const saved = store.get('studioLevel') || (isPhone ? 'silueta' : 'sam');
+        return NATIVE && saved === 'sam' ? 'silueta' : saved;    // l'app nativa non include il modello pesante
     }
     let progressFn = null;
     const hex = buf => Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
@@ -170,6 +204,73 @@ const Studio = (() => {
         c.width = w; c.height = h;
         return c;
     }
+    // ---- metodo leggero: U2-Net a 320 px, poche centinaia di MB di memoria ----
+    async function lightMask(img, lvl){
+        await runtime();
+        const bytes = await modelBytes(LIGHT[lvl]);
+        const opts = { executionProviders:['wasm'], graphOptimizationLevel:'all', enableCpuMemArena:false, enableMemPattern:false };
+        const session = await ort.InferenceSession.create(bytes, opts);
+        try {
+            const n = LIGHT_SIZE;
+            const c = canvas(n, n);
+            const cx = c.getContext('2d', { willReadFrequently:true });
+            cx.drawImage(img, 0, 0, n, n);
+            const px = cx.getImageData(0, 0, n, n).data;
+            let max = 1e-6;
+            for (let i=0; i<px.length; i+=4) max = Math.max(max, px[i], px[i+1], px[i+2]);
+            const mean = [0.485,0.456,0.406], std = [0.229,0.224,0.225];
+            const input = new Float32Array(3*n*n);
+            for (let i=0; i<n*n; i++) for (let ch=0; ch<3; ch++) input[ch*n*n+i] = (px[i*4+ch]/max - mean[ch]) / std[ch];
+            const out = await session.run({ [session.inputNames[0]]: new ort.Tensor('float32', input, [1,3,n,n]) });
+            const map = out[session.outputNames[0]].data;
+            let lo = Infinity, hi = -Infinity;
+            for (let i=0; i<map.length; i++){ if (map[i] < lo) lo = map[i]; if (map[i] > hi) hi = map[i]; }
+            const prob = new Float32Array(n*n);
+            for (let i=0; i<prob.length; i++) prob[i] = (map[i] - lo) / Math.max(1e-6, hi - lo);
+            return buildLightMask(prob, n, img.width, img.height);
+        } finally { try { await session.release(); } catch(_){} }
+    }
+    // tiene la parte principale del soggetto (e i pezzi grandi quasi quanto lei), scarta macchie e ombre isolate
+    function buildLightMask(prob, n, w, h){
+        const on = new Uint8Array(n*n);
+        for (let i=0; i<on.length; i++) on[i] = prob[i] > 0.5 ? 1 : 0;
+        const label = new Int32Array(n*n), sizes = [0];
+        let id = 0;
+        for (let start=0; start<on.length; start++){
+            if (!on[start] || label[start]) continue;
+            id++; let size = 0;
+            const stack = [start]; label[start] = id;
+            while (stack.length){
+                const p = stack.pop(); size++;
+                const x = p % n, y = (p - x) / n;
+                if (x > 0 && on[p-1] && !label[p-1]){ label[p-1] = id; stack.push(p-1); }
+                if (x < n-1 && on[p+1] && !label[p+1]){ label[p+1] = id; stack.push(p+1); }
+                if (y > 0 && on[p-n] && !label[p-n]){ label[p-n] = id; stack.push(p-n); }
+                if (y < n-1 && on[p+n] && !label[p+n]){ label[p+n] = id; stack.push(p+n); }
+            }
+            sizes[id] = size;
+        }
+        const biggest = Math.max(0, ...sizes);
+        const small = canvas(n, n);
+        const sctx = small.getContext('2d');
+        const data = sctx.createImageData(n, n);
+        for (let i=0; i<n*n; i++){
+            const keep = label[i] && sizes[label[i]] >= biggest * 0.25;
+            data.data[i*4+3] = keep ? Math.round(255 * Math.min(1, prob[i] * 1.15)) : 0;
+        }
+        sctx.putImageData(data, 0, 0);
+        const full = canvas(w, h);
+        const fctx = full.getContext('2d', { willReadFrequently:true });
+        fctx.imageSmoothingQuality = 'high';
+        fctx.drawImage(small, 0, 0, w, h);
+        const pixels = fctx.getImageData(0, 0, w, h);
+        for (let i=3; i<pixels.data.length; i+=4){
+            const t = Math.min(1, Math.max(0, (pixels.data[i]/255 - 0.35) / 0.3));
+            pixels.data[i] = Math.round(255 * t*t*(3-2*t));
+        }
+        fctx.putImageData(pixels, 0, 0);
+        return full;
+    }
     // Analizza la foto una volta sola (è il passaggio lento); poi ogni tocco è rapido.
     async function prepare(dataUrl){
         if (last && last.dataUrl === dataUrl) return last;
@@ -180,6 +281,20 @@ const Studio = (() => {
             last = { dataUrl, img, native:true, mask:nativeMask };
             return last;
         }
+        const lvl = level();
+        if (lvl === 'off') throw new Error('Studio automatico disattivato su questo telefono');
+        if (lvl !== 'sam'){
+            store.set('studioRun', lvl);
+            try {
+                const mask = await lightMask(img, lvl);
+                last = { dataUrl, img, native:true, light:true, mask };
+            } finally { store.del('studioRun'); }
+            return last;
+        }
+        store.set('studioRun', 'sam');
+        try { return await prepareSam(dataUrl, img); } finally { store.del('studioRun'); }
+    }
+    async function prepareSam(dataUrl, img){
         await sessions();
         const scale = SIZE / Math.max(img.width, img.height);
         const rw = Math.round(img.width*scale), rh = Math.round(img.height*scale);
@@ -366,5 +481,5 @@ const Studio = (() => {
         if (h >= 300 && h < 345) return 'rosa';
         return s < 0.5 && v > 0.75 ? 'rosa' : 'rosso';
     }
-    return { prepare: oneAtATime(prepare), select: oneAtATime(select), render, dominantColor, release, normalizeCutout, autoSelect: oneAtATime(autoSelect), onProgress: fn => { progressFn = fn; } };
+    return { prepare: oneAtATime(prepare), select: oneAtATime(select), render, dominantColor, release, normalizeCutout, autoSelect: oneAtATime(autoSelect), notice: () => { const n = downgradeNotice; downgradeNotice = ''; return n; }, level, onProgress: fn => { progressFn = fn; } };
 })();

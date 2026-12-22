@@ -34,3 +34,9 @@ L'app resta una sola base di codice (PWA su GitHub Pages) e viene impacchettata 
 - I modelli del ritaglio (SlimSAM, Apache 2.0, 40 MB) sono nel repo in `models/` e serviti dal sito stesso; l'app nativa li include (`npm run build:www`), quindi funziona offline e senza scaricare nulla.
 - Ritaglio **automatico** alla scelta della foto (punto al centro, con prove alternative); poi si può correggere toccando.
 - Il service worker non copia più modelli e runtime nella cache (su iPhone esauriva memoria e spazio); l'errore reale è mostrato nella schermata dello Studio.
+
+## Aggiornamento: ritaglio pensato per l'app (anti-crash)
+- **Ordine dei metodi**: 1) nativo (Apple Vision / ML Kit); 2) modello leggero `silueta` (44 MB, U2-Net, circa 300 MB di RAM); 3) `tiny` (4,5 MB); 4) niente analisi automatica (si usa «Incolla ritaglio» o la foto originale). SlimSAM (pesante) resta solo per il web da computer.
+- **Protezione dai crash**: se l'analisi non finisce perché il sistema chiude la pagina per memoria, al riavvio l'app scende da sola al livello successivo e lo ricorda.
+- L'app nativa include solo i modelli leggeri (circa 49 MB) e il runtime senza GPU: `npm run sync`.
+- Limite noto del modello leggero: può includere l'ombra sotto il capo; con il ritaglio nativo di solito no.

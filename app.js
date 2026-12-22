@@ -880,6 +880,8 @@ function openSelector(dataUrl){
                     current.mask = prep.mask;
                     drawSelector();
                     setSelectorStatus('Ritagliato in automatico. Conferma, oppure Annulla per tenere la foto originale.');
+                    const note = Studio.notice();
+                    if (note) showToast(note);
                 } else {
                     const auto = await Studio.autoSelect(prep).catch(() => null);
                     if (selector !== current) return;
