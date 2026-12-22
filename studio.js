@@ -54,17 +54,19 @@ const Studio = (() => {
             const next = LEVELS[Math.min(at + 1, LEVELS.length - 1)];
             store.set('studioLevel', next);
             store.del('studioRun');
+            const where = store.get('studioStage') || '?';
             downgradeNotice = next === 'off'
                 ? 'Lo Studio automatico si è chiuso per memoria: su questo telefono usa «Incolla ritaglio» o la foto originale.'
-                : 'Lo Studio si era chiuso per memoria: ora uso un metodo più leggero.';
+                : 'Lo Studio si era chiuso per memoria (fase: ' + where + '): ora uso un metodo più leggero.';
         }
         const clear = () => store.del('studioRun');
         window.addEventListener('pagehide', clear);
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') clear(); });
     })();
+    const stage = name => store.set('studioStage', name);
     function level(){
-        const saved = store.get('studioLevel') || (isPhone ? 'silueta' : 'sam');
-        return NATIVE && saved === 'sam' ? 'silueta' : saved;    // l'app nativa non include il modello pesante
+        const saved = store.get('studioLevel') || (isPhone ? 'tiny' : 'sam');
+        return (NATIVE || isPhone) && saved === 'sam' ? 'tiny' : saved;    // l'app nativa non include il modello pesante
     }
     let progressFn = null;
     const hex = buf => Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
@@ -125,7 +127,7 @@ const Studio = (() => {
     function runtime(){
         if (!runtimePromise){
             runtimePromise = (async () => {
-                if (!window.ort) await loadScript(ORT_BASE + (backend === 'webgpu' ? 'ort.webgpu.min.js' : 'ort.wasm.min.js'));
+                if (!window.ort) await loadScript(ORT_BASE + (backend === 'webgpu' && level() === 'sam' ? 'ort.webgpu.min.js' : 'ort.wasm.min.js'));
                 ort.env.wasm.wasmPaths = ORT_BASE;
                 ort.env.wasm.numThreads = 1;
             })();
@@ -206,8 +208,9 @@ const Studio = (() => {
     }
     // ---- metodo leggero: U2-Net a 320 px, poche centinaia di MB di memoria ----
     async function lightMask(img, lvl){
-        await runtime();
-        const bytes = await modelBytes(LIGHT[lvl]);
+        stage('carico-runtime'); await runtime();
+        stage('scarico-modello'); const bytes = await modelBytes(LIGHT[lvl]);
+        stage('avvio-modello');
         const opts = { executionProviders:['wasm'], graphOptimizationLevel:'all', enableCpuMemArena:false, enableMemPattern:false };
         const session = await ort.InferenceSession.create(bytes, opts);
         try {
@@ -221,6 +224,7 @@ const Studio = (() => {
             const mean = [0.485,0.456,0.406], std = [0.229,0.224,0.225];
             const input = new Float32Array(3*n*n);
             for (let i=0; i<n*n; i++) for (let ch=0; ch<3; ch++) input[ch*n*n+i] = (px[i*4+ch]/max - mean[ch]) / std[ch];
+            stage('analisi');
             const out = await session.run({ [session.inputNames[0]]: new ort.Tensor('float32', input, [1,3,n,n]) });
             const map = out[session.outputNames[0]].data;
             let lo = Infinity, hi = -Infinity;
