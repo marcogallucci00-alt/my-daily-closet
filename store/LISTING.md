@@ -1,7 +1,7 @@
 # Schede degli store: testi pronti da incollare
 
 Le immagini sono in `store/screenshots/` (rigenerabili con `node store/make-screens.js`).
-Prima di incollare: sostituisci `[EMAIL DI SUPPORTO]` con un indirizzo vero (anche uno dedicato, es. creato per l'app).
+Email di supporto e copyright sono già inseriti.
 
 ---
 ## GOOGLE PLAY
@@ -34,11 +34,11 @@ LA TUA PRIVACY
 IL METEO
 Se lo attivi, l'app usa la tua posizione approssimativa (o la città del viaggio) per consigliarti cosa indossare. Dati meteo: Open-Meteo.com.
 
-Domande o idee? Scrivici: [EMAIL DI SUPPORTO]
+Domande o idee? Scrivici: marco.gallucci.00@gmail.com
 ```
 
 **Categoria**: Stile di vita · **Tag**: stile di vita, moda
-**Email di contatto**: [EMAIL DI SUPPORTO] · **Sito**: https://marcogallucci00-alt.github.io/my-daily-closet/ · **Privacy**: https://marcogallucci00-alt.github.io/my-daily-closet/privacy.html
+**Email di contatto**: marco.gallucci.00@gmail.com · **Sito**: https://marcogallucci00-alt.github.io/my-daily-closet/ · **Privacy**: https://marcogallucci00-alt.github.io/my-daily-closet/privacy.html
 
 **Grafica**: icona = `icon-512.png`; immagine in evidenza = `store/screenshots/play-feature-graphic-1024x500.png`; screenshot telefono = `store/screenshots/android-1…5-*.png` (1080×2160).
 
@@ -63,14 +63,13 @@ Domande o idee? Scrivici: [EMAIL DI SUPPORTO]
 **Categoria primaria**: Stile di vita · **Secondaria**: Produttività (facoltativa)
 **URL supporto**: https://marcogallucci00-alt.github.io/my-daily-closet/ · **Privacy**: https://marcogallucci00-alt.github.io/my-daily-closet/privacy.html
 **Screenshot** iPhone 6,9": `store/screenshots/iphone-6.9-1…5-*.png` (1320×2868). Per l'iPhone 6,5" App Store accetta il ridimensionamento automatico del 6,9".
-**Età**: 4+ · **Copyright**: © 2026 [TUO NOME]
+**Età**: 4+ · **Copyright**: © 2026 Marco Gallucci
 **Privacy dell'app (App Privacy)**: «Dati non raccolti» (vedi `RELEASE.md`).
 **Note per la revisione**: `Nessun account. Il ritaglio dei capi avviene sul dispositivo. La sincronizzazione è facoltativa (Tu → Sincronizzazione). Per provare: tocca «+», poi la fotocamera o la libreria e scegli la foto di un capo.`
 **Crittografia (export compliance)**: già dichiarata nell'app (`ITSAppUsesNonExemptEncryption = NO`): rispondi «No» / usa solo crittografia standard di sistema.
 
 ---
 ## Controllo finale prima dell'invio
-- [ ] Email di supporto inserita nelle schede e in `privacy.html` (sezione Contatti).
-- [ ] Nome/copyright del titolare.
+- [x] Email di supporto e copyright inseriti (schede e `privacy.html`).
 - [ ] Provata sul telefono: ritaglio, promemoria, sincronizzazione, backup, condivisione, tasto indietro (Android).
 - [ ] Versione 1.0, build/versionCode 1.
