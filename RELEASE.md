@@ -29,7 +29,7 @@ L'app è una sola (Capacitor): stesso codice per le due piattaforme. Il browser 
 6. Per un account personale nuovo: **test chiuso con almeno 12 tester per 14 giorni** prima della produzione.
 7. Scheda dello store: descrizione, icona 512 (`icon-512.png`), immagine in evidenza 1024×500, screenshot telefono.
 8. **Sicurezza dei dati (Data safety)**: «Non raccoglie né condivide dati» (dati cifrati sul dispositivo; sincronizzazione facoltativa). Dichiara il permesso di posizione approssimativa «solo se attivi il meteo».
-9. Controlla che `targetSdkVersion` (ora 35) sia quello richiesto da Google al momento dell'invio; se la console lo segnala, aggiorna Capacitor/SDK.
+9. Controlla che `targetSdkVersion` (ora 35, minimo Android 7) sia quello richiesto da Google al momento dell'invio; se la console lo segnala, aggiorna Capacitor/SDK.
 
 ## 3. Prima di ogni nuova versione
 ```

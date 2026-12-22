@@ -10,3 +10,4 @@ ios/App/App/config.xml
 android/app/src/main/assets/public/
 android/app/src/main/assets/capacitor.*.json
 android/capacitor-cordova-android-plugins/
+dist/
