@@ -58,9 +58,66 @@ async function setReminderTime(value){
     if (cfg.on) await applyReminder(cfg).catch(()=>{});
 }
 
+// ---------- condivisione di file nell'app (foglio di condivisione di Android / iOS) ----------
+// Nel WebView dell'app il "scarica file" del browser non funziona: si scrive il file in cache e si apre la condivisione.
+// Ritorna 'done' (condiviso), 'cancel' (annullato dall'utente) oppure null (non disponibile: si usa il metodo del browser).
+async function nativeShare(file, title, text){
+    const fs = nativePlugin('Filesystem'), share = nativePlugin('Share');
+    if (!fs || !share) return null;
+    try {
+        const data = await new Promise((resolve, reject) => {
+            const r = new FileReader();
+            r.onload = () => resolve(String(r.result).split(',')[1] || '');
+            r.onerror = () => reject(r.error);
+            r.readAsDataURL(file);
+        });
+        const written = await fs.writeFile({ path: file.name, data, directory: 'CACHE' });
+        await share.share({ title: title || 'My Daily Closet', text: text || undefined, url: written.uri, dialogTitle: title || 'Condividi' });
+        return 'done';
+    } catch(err){
+        if (/cancel/i.test(String(err && (err.message || err)))) return 'cancel';
+        console.warn('Condivisione nativa non riuscita', err);
+        return null;
+    }
+}
+
+// ---------- tasto indietro di Android ----------
+function setupBackButton(){
+    const app = nativePlugin('App');
+    if (!app) return;
+    // dal livello più alto al più basso
+    const layers = [
+        ['cameraModal', () => closeCameraModal()],
+        ['selectScreen', () => closeSelector(null)],
+        ['convertWishlistModal', () => closeConvertWishlistModal()],
+        ['newWishlistModal', () => closeNewWishlistForm()],
+        ['newTripModal', () => closeNewTripForm()],
+        ['pickerSheet', () => closePicker()],
+        ['filterSheet', () => closeFilters()],
+        ['itemDetailModal', () => closeItemDetail()],
+        ['statsModal', () => closeStats()],
+        ['monthModal', () => closeMonthView()],
+        ['quickSheet', () => closeQuick()],
+        ['importScreen', () => closeImport()],
+        ['wishlistScreen', () => closeWishlist()]
+    ];
+    app.addListener('backButton', () => {
+        for (const [id, close] of layers){
+            const el = document.getElementById(id);
+            if (el && el.classList.contains('active')){ close(); return; }
+        }
+        const today = document.getElementById('tabBtnToday');
+        if (today && !today.classList.contains('active')){ switchTab('today'); return; }
+        app.exitApp();
+    });
+}
+
 // ---------- backup: consegna del file e cifratura ----------
 async function deliverBackup(text, filename){
     const file = new File([text], filename, { type:'application/json' });
+    const viaApp = await nativeShare(file, 'Backup My Daily Closet');
+    if (viaApp === 'done') return true;
+    if (viaApp === 'cancel') return false;
     // sul telefono il foglio di condivisione permette "Salva su File" (iCloud Drive, Google Drive…)
     if (navigator.canShare && navigator.canShare({ files:[file] })){
         try {
@@ -188,6 +245,7 @@ function openCredits(){
 }
 
 async function initExtras(){
+    setupBackButton();
     renderBackupInfo();
     remindBackupIfNeeded();
     if (nativePlugin('LocalNotifications')){

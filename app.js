@@ -1817,6 +1817,8 @@ async function shareTripImage(tripId){
     canvas.toBlob(async (blob) => {
         if (!blob){ showToast('Errore nella generazione dell\'immagine'); return; }
         const file = new File([blob], filename, { type:'image/png' });
+        const viaApp = await nativeShare(file, trip.name, 'La mia lista valigia');
+        if (viaApp) return;
         if (navigator.canShare && navigator.canShare({ files:[file] })){
             try {
                 await navigator.share({ files:[file], title: trip.name, text:'La mia lista valigia' });
@@ -2274,6 +2276,8 @@ async function shareOutfitImage(){
     canvas.toBlob(async (blob) => {
         if (!blob){ showToast('Errore nella generazione dell\'immagine'); return; }
         const file = new File([blob], filename, { type:'image/png' });
+        const viaApp = await nativeShare(file, 'My Daily Closet', 'Il mio outfit di oggi');
+        if (viaApp) return;
         if (navigator.canShare && navigator.canShare({ files:[file] })){
             try {
                 await navigator.share({ files:[file], title:'My Daily Closet', text:'Il mio outfit di oggi' });
